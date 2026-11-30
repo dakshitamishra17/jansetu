@@ -1,0 +1,6 @@
+{
+  "name": "JANSETU — Citizen Governance & Assistance Platform",
+  "description": "Connecting Citizens. Simplifying Governance. Bilingual civic grievance tracking, utility bill interpretation, document assistance, and government scheme discovery.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

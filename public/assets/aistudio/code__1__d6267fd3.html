@@ -1,0 +1,718 @@
+<!DOCTYPE html>
+
+<html lang="en"><head><meta charset="utf-8"/><meta content="width=device-width, initial-scale=1.0" name="viewport"/><meta content="web_dashboard" name="shell-type"/><link href="https://fonts.googleapis.com/css2?family=Manrope:wght@600;700&amp;family=Source+Sans+3:wght@400;600&amp;display=swap" rel="stylesheet"/><link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:opsz,wght,FILL,GRAD@20..48,100..700,0..1,-50..200" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/><style>@layer base{html,body{margin:0;padding:0;}body{overscroll-behavior:none;}main>:first-child{margin-top:0!important;}main>:last-child{margin-bottom:0!important;}}::-webkit-scrollbar{display:none;}</style><script src="https://cdn.tailwindcss.com"></script><script id="tailwind-config">tailwind.config={darkMode:"class",theme:{extend:{colors:{"secondary":"#9a4523","on-primary-fixed-variant":"#374b40","secondary-container":"#ff946c","on-secondary-container":"#772b0a","tertiary":"#3d2a00","on-secondary-fixed":"#380d00","tertiary-container":"#593f00","surface-container-lowest":"#ffffff","on-error":"#ffffff","outline-variant":"#c2c8c2","secondary-fixed":"#ffdbcf","on-primary-fixed":"#0c1f16","inverse-primary":"#b5ccbd","surface-dim":"#d8dbd5","surface-container-highest":"#e0e3dd","on-tertiary-container":"#d0ab63","background":"#f7faf4","primary-container":"#34483d","outline":"#737874","on-tertiary-fixed":"#261900","surface-container":"#ecefe8","primary-fixed-dim":"#b5ccbd","surface-container-low":"#f2f5ee","surface-bright":"#f7faf4","on-surface-variant":"#424844","tertiary-fixed-dim":"#e8c177","error-container":"#ffdad6","on-primary":"#ffffff","inverse-on-surface":"#eff2eb","primary-fixed":"#d1e8d9","on-secondary":"#ffffff","on-tertiary-fixed-variant":"#5c4201","surface-tint":"#4e6357","tertiary-fixed":"#ffdea3","inverse-surface":"#2d312d","secondary-fixed-dim":"#ffb59a","error":"#ba1a1a","on-surface":"#191d19","on-secondary-fixed-variant":"#7b2f0e","on-primary-container":"#a0b6a8","on-background":"#191d19","surface-container-high":"#e6e9e3","on-error-container":"#93000a","surface":"#f7faf4","primary":"#1e3227","on-tertiary":"#ffffff","surface-variant":"#e0e3dd"},borderRadius:{"DEFAULT":"0.125rem","lg":"0.25rem","xl":"0.5rem","full":"0.75rem"},spacing:{"gutter":"1.5rem","space-lg":"1.5rem","space-md":"1rem","space-xs":"0.25rem","space-sm":"0.5rem","space-xl":"2.5rem","margin":"1.5rem"},fontFamily:{"headline-sm":["Manrope"],"headline-lg":["Manrope"],"label-md":["\"Source Sans 3\""],"title-lg":["Manrope"],"display-lg-mobile":["Manrope"],"label-sm":["\"Source Sans 3\""],"body-sm":["\"Source Sans 3\""],"display-lg":["Manrope"],"title-md":["\"Source Sans 3\""],"headline-md":["Manrope"],"body-md":["\"Source Sans 3\""],"label-lg":["\"Source Sans 3\""],"body-lg":["\"Source Sans 3\""],"sans":["\"Source Sans 3\"","sans-serif"],"serif":["Manrope","sans-serif"]},fontSize:{"headline-sm":["20px",{"lineHeight":"28px","fontWeight":"600"}],"headline-lg":["32px",{"lineHeight":"40px","letterSpacing":"-0.015em","fontWeight":"700"}],"label-md":["12px",{"lineHeight":"16px","letterSpacing":"0.04em","fontWeight":"600"}],"title-lg":["18px",{"lineHeight":"26px","fontWeight":"600"}],"display-lg-mobile":["32px",{"lineHeight":"40px","letterSpacing":"-0.015em","fontWeight":"700"}],"label-sm":["11px",{"lineHeight":"14px","letterSpacing":"0.05em","fontWeight":"600"}],"body-sm":["14px",{"lineHeight":"20px","fontWeight":"400"}],"display-lg":["44px",{"lineHeight":"52px","letterSpacing":"-0.02em","fontWeight":"700"}],"title-md":["16px",{"lineHeight":"24px","fontWeight":"600"}],"headline-md":["24px",{"lineHeight":"32px","letterSpacing":"-0.01em","fontWeight":"600"}],"body-md":["16px",{"lineHeight":"24px","fontWeight":"400"}],"label-lg":["14px",{"lineHeight":"20px","letterSpacing":"0.02em","fontWeight":"600"}],"body-lg":["18px",{"lineHeight":"28px","fontWeight":"400"}]}}}};</script></head><body class="bg-surface text-on-surface font-body-md text-body-md antialiased"><aside class="fixed left-0 top-0 h-screen w-72 bg-surface-container-low border-r border-outline-variant/40 z-50 flex flex-col justify-between select-none"><div class="flex flex-col h-full"><div class="h-16 px-space-lg flex items-center gap-space-sm border-b border-outline-variant/30 bg-surface-container-low"><div class="w-9 h-9 rounded-lg bg-primary-container text-on-tertiary-container flex items-center justify-center font-headline-md text-title-md border border-outline-variant/40"><span class="material-symbols-outlined text-[20px] text-tertiary-fixed">account_balance</span></div><div class="flex flex-col leading-tight"><div class="flex items-center gap-1.5"><span class="font-headline-sm text-headline-sm tracking-tight text-primary font-bold">JANSETU</span><span class="text-[9px] uppercase tracking-wider px-1.5 py-0.5 rounded bg-surface-container-high text-on-surface-variant font-label-sm border border-outline-variant/50">Civic</span></div><span class="font-label-sm text-label-sm text-on-surface-variant tracking-normal">Citizen Governance Portal</span></div></div><div class="flex-1 overflow-y-auto px-space-sm py-space-md space-y-space-xs"><div class="px-space-sm pb-1"><span class="font-label-sm text-label-sm uppercase tracking-wider text-outline">Main Navigation</span></div><nav class="space-y-1 flex flex-col" data-active-classes="bg-primary text-on-primary font-semibold"><a aria-current="page" class="flex items-center justify-between px-space-sm py-2 rounded-lg transition-colors bg-primary text-on-primary font-semibold" data-path="overview" href="#"><div class="flex items-center gap- space-sm"><span class="material-symbols-outlined text-[20px]">grid_view</span><span class="font-body-md text-body-md ml-space-sm">Overview</span></div></a><a class="flex items-center justify-between px-space-sm py-2 rounded-lg text-on-surface-variant hover:bg-surface-container-high hover:text-on-surface transition-colors" data-path="civic-complaints" href="#"><div class="flex items-center gap-space-sm"><span class="material-symbols-outlined text-[20px]">report_problem</span><span class="font-body-md text-body-md ml-space-sm">Civic Complaints</span></div></a><a class="flex items-center justify-between px-space-sm py-2 rounded-lg text-on-surface-variant hover:bg-surface-container-high hover:text-on-surface transition-colors" data-path="track-complaint" href="#"><div class="flex items-center gap-space-sm"><span class="material-symbols-outlined text-[20px]">radar</span><span class="font-body-md text-body-md ml-space-sm">Track Complaint</span></div></a><a class="flex items-center justify-between px-space-sm py-2 rounded-lg text-on-surface-variant hover:bg-surface-container-high hover:text-on-surface transition-colors" data-path="bill-interpreter" href="#"><div class="flex items-center gap-space-sm"><span class="material-symbols-outlined text-[20px]">receipt_long</span><span class="font-body-md text-body-md ml-space-sm">Bill Interpreter</span></div></a><a class="flex items-center justify-between px-space-sm py-2 rounded-lg text-on-surface-variant hover:bg-surface-container-high hover:text-on-surface transition-colors" data-path="document-assistant" href="#"><div class="flex items-center gap-space-sm"><span class="material-symbols-outlined text-[20px]">description</span><span class="font-body-md text-body-md ml-space-sm">Document Assistant</span></div></a><a class="flex items-center justify-between px-space-sm py-2 rounded-lg text-on-surface-variant hover:bg-surface-container-high hover:text-on-surface transition-colors" data-path="government-schemes" href="#"><div class="flex items-center gap-space-sm"><span class="material-symbols-outlined text-[20px]">policy</span><span class="font-body-md text-body-md ml-space-sm">Government Schemes</span></div></a><a class="flex items-center justify-between px-space-sm py-2 rounded-lg text-on-surface-variant hover:bg-surface-container-high hover:text-on-surface transition-colors" data-path="saved-results" href="#"><div class="flex items-center gap-space-sm"><span class="material-symbols-outlined text-[20px]">bookmarks</span><span class="font-body-md text-body-md ml-space-sm">Saved Results</span></div></a><div class="pt-space-sm pb-1 px-space-sm"><span class="font-label-sm text-label-sm uppercase tracking-wider text-outline">System &amp; User</span></div><a class="flex items-center justify-between px-space-sm py-2 rounded-lg text-on-surface-variant hover:bg-surface-container-high hover:text-on-surface transition-colors" data-path="notifications" href="#"><div class="flex items-center gap-space-sm"><span class="material-symbols-outlined text-[20px]">notifications</span><span class="font-body-md text-body-md ml-space-sm">Notifications</span></div><span class="px-1.5 py-0.2 rounded text-[11px] bg-secondary text-on-secondary font-label-sm">3</span></a><a class="flex items-center justify-between px-space-sm py-2 rounded-lg text-on-surface-variant hover:bg-surface-container-high hover:text-on-surface transition-colors" data-path="help-support" href="#"><div class="flex items-center gap-space-sm"><span class="material-symbols-outlined text-[20px]">help_center</span><span class="font-body-md text-body-md ml-space-sm">Help &amp; Support</span></div></a><a class="flex items-center justify-between px-space-sm py-2 rounded-lg text-on-surface-variant hover:bg-surface-container-high hover:text-on-surface transition-colors" data-path="settings" href="#"><div class="flex items-center gap-space-sm"><span class="material-symbols-outlined text-[20px]">settings</span><span class="font-body-md text-body-md ml-space-sm">Settings</span></div></a></nav></div><div class="p-space-sm border-t border-outline-variant/30 bg-surface-container-low"><div class="flex items-center gap-space-sm p-space-sm rounded-lg bg-surface-container border border-outline-variant/40"><div class="w-8 h-8 rounded-full bg-primary flex items-center justify-center shrink-0"><span class="material-symbols-outlined text-on-primary text-[18px]">person</span></div><div class="flex flex-col min-w-0"><span class="font-title-md text-body-sm font-semibold truncate text-on-surface">Aarav Sharma</span><span class="font-label-sm text-label-sm text-on-surface-variant truncate">Citizen Profile</span></div></div></div></div></aside><div class="pl-72"><header class="fixed top-0 left-72 right-0 h-16 bg-surface/90 backdrop-blur-md border-b border-outline-variant/30 z-40 px-space-lg flex items-center justify-between"><div class="flex items-center gap-space-md min-w-0 max-w-2xl flex-1"><div class="flex items-center gap-1.5 font-label-md text-label-md text-on-surface-variant shrink-0"><span>Portal</span><span class="text-outline-variant">/</span><span>Citizen Dashboard</span><span class="text-outline-variant">/</span><span class="text-on-surface font-semibold">Overview</span></div><div class="relative flex-1 max-w-md hidden md:block"><span class="material-symbols-outlined absolute left-3 top-1/2 -translate-y-1/2 text-outline text-[18px]">search</span><input class="w-full pl-9 pr-14 py-1.5 bg-surface-container-low border border-outline-variant/60 rounded-lg text-on-surface placeholder:text-outline text-body-sm font-body-sm focus:outline-none focus:border-primary" placeholder="Search civic services, bill queries, scheme names... [Ctrl+K]" type="text"/><kbd class="absolute right-2.5 top-1/2 -translate-y-1/2 px-1.5 py-0.5 rounded bg-surface-container-high border border-outline-variant/70 text-[10px] text-on-surface-variant font-label-sm">Ctrl+K</kbd></div></div><div class="flex items-center gap-space-md shrink-0"><div class="flex items-center rounded-lg border border-outline-variant/60 bg-surface-container-low p-0.5 text-label-sm font-label-sm"><button class="px-2 py-1 rounded bg-primary text-on-primary font-semibold shadow-none transition-colors">EN</button><button class="px-2 py-1 rounded text-on-surface-variant hover:text-on-surface transition-colors">हिंदी</button></div><button class="relative p-2 rounded-lg text-on-surface-variant hover:bg-surface-container hover:text-on-surface border border-outline-variant/40"><span class="material-symbols-outlined text-[20px]">notifications</span><span class="absolute top-1.5 right-1.5 w-2 h-2 rounded-full bg-secondary ring-2 ring-surface"></span></button><div class="flex items-center gap-space-sm pl-space-sm border-l border-outline-variant/40"><div class="flex flex-col text-right hidden sm:flex"><span class="font-title-md text-body-sm font-semibold text-on-surface leading-tight">Aarav Sharma</span><span class="font-label-sm text-label-sm text-on-surface-variant">Ward 42, Bengaluru East</span></div><div class="w-8 h-8 rounded-full bg-primary flex items-center justify-center shrink-0"><span class="material-symbols-outlined text-on-primary text-[18px]">person</span></div></div></div></header><main class="relative pt-16 min-h-screen bg-surface"><div class="flex flex-col w-full">
+<div class="p-space-lg max-w-[1360px] mx-auto w-full space-y-space-lg text-on-surface">
+<!-- 1. PERSONALIZED WELCOME & WARD CONTEXT HEADER -->
+<header class="bg-surface-container-low p-space-lg rounded-lg border border-outline-variant/40 relative">
+<div class="flex flex-col lg:flex-row lg:items-center justify-between gap-space-md">
+<!-- Title & Resident Credential -->
+<div class="space-y-1">
+<div class="flex items-center gap-space-sm flex-wrap">
+<span class="font-headline-lg text-headline-lg tracking-tight text-primary">नमस्ते, Aarav Sharma</span>
+<span class="inline-flex items-center gap-1 px-2 py-0.5 rounded text-[11px] font-label-md bg-primary/10 text-primary border border-primary/20">
+<span class="material-symbols-outlined text-[13px] text-primary" style="font-variation-settings: 'FILL' 1;">verified</span>
+              Verified Resident • Ward 42, Indiranagar / Bengaluru East
+            </span>
+</div>
+<p class="font-body-md text-body-md text-on-surface-variant max-w-2xl">
+            Welcome to JanSetu Ward Command. Your verified digital desk for municipal petitions, utility assessment, and statutory welfare monitoring.
+          </p>
+</div>
+<!-- Quick Primary Action Buttons -->
+<div class="flex items-center gap-space-sm shrink-0 flex-wrap">
+<button class="inline-flex items-center gap-1.5 px-space-md py-2 rounded bg-secondary hover:bg-secondary/95 text-on-secondary font-label-lg text-label-lg transition-colors border border-secondary shadow-sm" onclick="document.getElementById('complaintModal').classList.remove('hidden')">
+<span class="material-symbols-outlined text-[18px]">add_circle</span>
+            File New Grievance
+          </button>
+<button class="inline-flex items-center gap-1.5 px-space-md py-2 rounded bg-surface-container-lowest hover:bg-surface-container text-primary font-label-lg text-label-lg border border-outline-variant/80 transition-colors">
+<span class="material-symbols-outlined text-[18px] text-primary">document_scanner</span>
+            Upload Notice / Bill
+          </button>
+</div>
+</div>
+<!-- Typographic Civic Health Stats Strip -->
+<div class="mt-space-md pt-space-md border-t border-outline-variant/30 grid grid-cols-2 md:grid-cols-4 gap-space-md">
+<div class="flex flex-col border-r border-outline-variant/30 pr-space-md">
+<span class="font-label-sm text-label-sm uppercase tracking-wider text-outline">Active Grievances</span>
+<div class="flex items-baseline gap-2 mt-0.5">
+<span class="font-headline-lg text-headline-lg font-bold text-primary">02</span>
+<span class="font-label-sm text-label-sm text-secondary font-medium">1 in 24h SLA</span>
+</div>
+</div>
+<div class="flex flex-col border-r border-outline-variant/30 pr-space-md">
+<span class="font-label-sm text-label-sm uppercase tracking-wider text-outline">Saved Schemes</span>
+<div class="flex items-baseline gap-2 mt-0.5">
+<span class="font-headline-lg text-headline-lg font-bold text-primary">04</span>
+<span class="font-label-sm text-label-sm text-on-tertiary-container font-medium">95% High Match</span>
+</div>
+</div>
+<div class="flex flex-col border-r border-outline-variant/30 pr-space-md">
+<span class="font-label-sm text-label-sm uppercase tracking-wider text-outline">Pending Verification</span>
+<div class="flex items-baseline gap-2 mt-0.5">
+<span class="font-headline-lg text-headline-lg font-bold text-secondary">01</span>
+<span class="font-label-sm text-label-sm text-outline">Aadhaar e-KYC</span>
+</div>
+</div>
+<div class="flex flex-col">
+<span class="font-label-sm text-label-sm uppercase tracking-wider text-outline">Next Bill Window</span>
+<div class="flex items-baseline gap-2 mt-0.5">
+<span class="font-headline-lg text-headline-lg font-bold text-primary">Oct 28</span>
+<span class="font-label-sm text-label-sm text-outline">BESCOM Power</span>
+</div>
+</div>
+</div>
+</header>
+<!-- 2. CIVIC SERVICES DESK: 4 EDITORIAL TILES -->
+<section>
+<div class="flex items-center justify-between mb-space-sm">
+<span class="font-label-sm text-label-sm uppercase tracking-wider text-outline font-semibold">Civic Services Architecture</span>
+<span class="font-label-sm text-label-sm text-on-surface-variant">Ward 42 Fast Route Protocol</span>
+</div>
+<div class="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-4 gap-space-md">
+<!-- Service 01 -->
+<a class="group p-space-md rounded-lg bg-surface-container-low border border-outline-variant/50 hover:border-primary transition-all flex flex-col justify-between" href="#grievance-section">
+<div>
+<div class="flex items-center justify-between text-outline text-[12px] font-label-md">
+<span class="font-bold text-primary">#01 GRIEVANCES</span>
+<span class="material-symbols-outlined text-[18px] group-hover:translate-x-0.5 transition-transform text-primary">north_east</span>
+</div>
+<div class="mt-space-sm flex items-center gap-space-sm">
+<div class="w-8 h-8 rounded bg-primary-container text-on-tertiary-container flex items-center justify-center shrink-0">
+<span class="material-symbols-outlined text-[18px]">report_problem</span>
+</div>
+<h3 class="font-headline-sm text-title-md font-semibold text-primary">Civic Complaint Registration</h3>
+</div>
+<p class="mt-2 font-body-sm text-body-sm text-on-surface-variant leading-relaxed">
+              Instant Ward Officer automated routing, geo-tagged escalation tracking, and civic SLA oversight.
+            </p>
+</div>
+<div class="mt-space-sm pt-space-xs border-t border-outline-variant/30 flex items-center gap-1.5 text-label-sm font-label-sm text-secondary">
+<span class="w-1.5 h-1.5 rounded-full bg-secondary"></span>
+            Avg. turnaround: 42 hrs
+          </div>
+</a>
+<!-- Service 02 -->
+<a class="group p-space-md rounded-lg bg-surface-container-low border border-outline-variant/50 hover:border-primary transition-all flex flex-col justify-between" href="#bills-section">
+<div>
+<div class="flex items-center justify-between text-outline text-[12px] font-label-md">
+<span class="font-bold text-primary">#02 UTILITIES</span>
+<span class="material-symbols-outlined text-[18px] group-hover:translate-x-0.5 transition-transform text-primary">north_east</span>
+</div>
+<div class="mt-space-sm flex items-center gap-space-sm">
+<div class="w-8 h-8 rounded bg-primary-container text-on-tertiary-container flex items-center justify-center shrink-0">
+<span class="material-symbols-outlined text-[18px]">receipt_long</span>
+</div>
+<h3 class="font-headline-sm text-title-md font-semibold text-primary">Utility &amp; Tax Interpreter</h3>
+</div>
+<p class="mt-2 font-body-sm text-body-sm text-on-surface-variant leading-relaxed">
+              Break down electricity tariff tiers, BBMP property SAS taxes, cess surcharges, and discount deadlines.
+            </p>
+</div>
+<div class="mt-space-sm pt-space-xs border-t border-outline-variant/30 flex items-center gap-1.5 text-label-sm font-label-sm text-primary">
+<span class="w-1.5 h-1.5 rounded-full bg-primary"></span>
+            3 parsed this billing cycle
+          </div>
+</a>
+<!-- Service 03 -->
+<a class="group p-space-md rounded-lg bg-surface-container-low border border-outline-variant/50 hover:border-primary transition-all flex flex-col justify-between" href="#documents-section">
+<div>
+<div class="flex items-center justify-between text-outline text-[12px] font-label-md">
+<span class="font-bold text-primary">#03 OFFICIAL REVENUE</span>
+<span class="material-symbols-outlined text-[18px] group-hover:translate-x-0.5 transition-transform text-primary">north_east</span>
+</div>
+<div class="mt-space-sm flex items-center gap-space-sm">
+<div class="w-8 h-8 rounded bg-primary-container text-on-tertiary-container flex items-center justify-center shrink-0">
+<span class="material-symbols-outlined text-[18px]">gavel</span>
+</div>
+<h3 class="font-headline-sm text-title-md font-semibold text-primary">Circulars &amp; Legal Assistant</h3>
+</div>
+<p class="mt-2 font-body-sm text-body-sm text-on-surface-variant leading-relaxed">
+              Plain-language digest of complex state gazettes, zoning bylaws, Khata transfer circulars, and notices.
+            </p>
+</div>
+<div class="mt-space-sm pt-space-xs border-t border-outline-variant/30 flex items-center gap-1.5 text-label-sm font-label-sm text-outline">
+<span class="material-symbols-outlined text-[14px]">translate</span>
+            English • ಕನ್ನಡ • हिंदी
+          </div>
+</a>
+<!-- Service 04 -->
+<a class="group p-space-md rounded-lg bg-surface-container-low border border-outline-variant/50 hover:border-primary transition-all flex flex-col justify-between" href="#schemes-section">
+<div>
+<div class="flex items-center justify-between text-outline text-[12px] font-label-md">
+<span class="font-bold text-primary">#04 DIRECT WELFARE</span>
+<span class="material-symbols-outlined text-[18px] group-hover:translate-x-0.5 transition-transform text-primary">north_east</span>
+</div>
+<div class="mt-space-sm flex items-center gap-space-sm">
+<div class="w-8 h-8 rounded bg-primary-container text-on-tertiary-container flex items-center justify-center shrink-0">
+<span class="material-symbols-outlined text-[18px]">verified_user</span>
+</div>
+<h3 class="font-headline-sm text-title-md font-semibold text-primary">Welfare Eligibility Radar</h3>
+</div>
+<p class="mt-2 font-body-sm text-body-sm text-on-surface-variant leading-relaxed">
+              Algorithmic benefit matching across Union &amp; State schemes tailored to your verified family roster.
+            </p>
+</div>
+<div class="mt-space-sm pt-space-xs border-t border-outline-variant/30 flex items-center gap-1.5 text-label-sm font-label-sm text-secondary">
+<span class="w-1.5 h-1.5 rounded-full bg-secondary"></span>
+            ₹78,000 potential subsidy
+          </div>
+</a>
+</div>
+</section>
+<!-- 3. TWO-COLUMN CIVIC COMMAND BODY -->
+<div class="grid grid-cols-1 lg:grid-cols-12 gap-space-lg items-start">
+<!-- LEFT COLUMN: 65% / col-span-8 -->
+<div class="lg:col-span-8 space-y-space-lg">
+<!-- INTERACTIVE STATE SWITCHER (Prototype Preview) -->
+<div class="flex items-center justify-between p-1.5 rounded-lg bg-surface-container-low border border-outline-variant/50 text-label-md">
+<div class="flex items-center gap-1">
+<span class="px-2 py-1 text-outline font-label-sm uppercase tracking-wider">Dashboard View Mode:</span>
+<button class="px-3 py-1 rounded font-semibold bg-primary text-on-primary transition-all" id="tabLiveBtn" onclick="switchState('live')">Live Citizen Ledger</button>
+<button class="px-3 py-1 rounded text-on-surface-variant hover:text-on-surface hover:bg-surface-container-high transition-all" id="tabOnboardBtn" onclick="switchState('onboard')">New Onboarding Mock</button>
+<button class="px-3 py-1 rounded text-on-surface-variant hover:text-on-surface hover:bg-surface-container-high transition-all" id="tabActionBtn" onclick="switchState('action')">Action Queue (1)</button>
+</div>
+<span class="hidden sm:inline text-outline text-[11px] pr-2">Simulated Live Feed</span>
+</div>
+<!-- RECENT COMPLAINT ACTIVITY & TIMELINE CONTAINER -->
+<div class="space-y-space-lg" id="liveFeedContainer">
+<section class="bg-surface-container-low rounded-lg border border-outline-variant/40 overflow-hidden" id="grievance-section">
+<!-- Header & Filter Bar -->
+<div class="p-space-md border-b border-outline-variant/30 flex flex-col sm:flex-row sm:items-center justify-between gap-space-sm">
+<div>
+<h2 class="font-headline-sm text-title-lg font-bold text-primary flex items-center gap-2">
+<span class="material-symbols-outlined text-primary text-[20px]">assignment</span>
+                  Active Grievance Dossier
+                </h2>
+<p class="font-label-sm text-label-sm text-on-surface-variant mt-0.5">Formal petitions filed with BBMP &amp; BWSSB civic jurisdiction</p>
+</div>
+<!-- Filter tabs & Export -->
+<div class="flex items-center gap-2 flex-wrap">
+<div class="inline-flex rounded border border-outline-variant/60 bg-surface-container-lowest p-0.5 text-label-sm">
+<button class="px-2.5 py-1 rounded bg-primary text-on-primary font-medium">All (3)</button>
+<button class="px-2.5 py-1 rounded text-on-surface-variant hover:text-on-surface">Active (2)</button>
+<button class="px-2.5 py-1 rounded text-on-surface-variant hover:text-on-surface">Resolved (1)</button>
+</div>
+<button class="inline-flex items-center gap-1 px-2.5 py-1.5 rounded text-label-sm font-label-sm border border-outline-variant/60 hover:bg-surface-container bg-surface-container-lowest text-primary">
+<span class="material-symbols-outlined text-[14px]">picture_as_pdf</span>
+                  Export Ledger
+                </button>
+</div>
+</div>
+<!-- Complaint List / Editorial Table -->
+<div class="divide-y divide-outline-variant/30">
+<!-- Item 1: High Priority Water Supply -->
+<div class="p-space-md hover:bg-surface-container/50 transition-colors">
+<div class="flex items-start justify-between gap-space-sm flex-wrap">
+<div class="space-y-1 max-w-xl">
+<div class="flex items-center gap-2 flex-wrap">
+<span class="font-mono text-label-sm font-semibold text-outline">REF #KA-BLR-2024-8821</span>
+<span class="inline-flex items-center gap-1 px-2 py-0.2 rounded text-[11px] font-label-sm bg-secondary/15 text-secondary border border-secondary/30">
+<span class="w-1.5 h-1.5 rounded-full bg-secondary animate-pulse"></span>
+                        In Progress
+                      </span>
+<span class="text-label-sm text-outline">• Filed 3 days ago</span>
+</div>
+<h3 class="font-headline-sm text-title-md font-semibold text-primary">
+                      Broken Main Water Supply Line &amp; Severe Low Pressure
+                    </h3>
+<p class="font-body-sm text-body-sm text-on-surface-variant">
+                      600mm feeder line fracture near 14th Main junction causing street inundation and zero domestic line pressure.
+                    </p>
+</div>
+<div class="text-right flex flex-col items-end">
+<span class="text-[11px] font-label-sm uppercase tracking-wider text-outline">SLA Expiry Countdown</span>
+<span class="font-headline-sm text-title-md text-secondary font-bold">23h 40m remaining</span>
+<span class="text-label-sm text-outline">Escalates to Executive Eng.</span>
+</div>
+</div>
+<!-- Assignment Metadata Box -->
+<div class="mt-space-sm p-space-sm rounded bg-surface-container-lowest border border-outline-variant/30 flex flex-col sm:flex-row sm:items-center justify-between gap-space-sm text-label-sm">
+<div class="flex items-center gap-space-sm">
+<div class="w-6 h-6 rounded-full bg-primary-container text-on-primary-container flex items-center justify-center text-[12px] font-bold">SP</div>
+<div>
+<span class="font-semibold text-primary">Junior Engineer Assigned:</span>
+<span class="text-on-surface-variant">Shri S. Patil (BWSSB East Water Supply Sub-division)</span>
+</div>
+</div>
+<div class="flex items-center gap-space-sm">
+<span class="text-on-surface-variant">Official Dispatch: <strong class="text-on-surface">Inspection Completed</strong></span>
+<button class="px-2 py-1 rounded bg-secondary text-on-secondary hover:bg-secondary/90 text-label-sm font-label-sm">
+                      Upload Site Photo
+                    </button>
+</div>
+</div>
+</div>
+<!-- Item 2: Defective Streetlight Cluster (Resolved) -->
+<div class="p-space-md hover:bg-surface-container/50 transition-colors bg-surface-container-lowest/30">
+<div class="flex items-start justify-between gap-space-sm flex-wrap">
+<div class="space-y-1 max-w-xl">
+<div class="flex items-center gap-2 flex-wrap">
+<span class="font-mono text-label-sm font-semibold text-outline">REF #KA-BLR-2024-7649</span>
+<span class="inline-flex items-center gap-1 px-2 py-0.2 rounded text-[11px] font-label-sm bg-primary/10 text-primary border border-primary/20">
+<span class="material-symbols-outlined text-[12px]" style="font-variation-settings: 'FILL' 1;">check_circle</span>
+                        Resolved &amp; Closed
+                      </span>
+<span class="text-label-sm text-outline">• Filed 12 days ago</span>
+</div>
+<h3 class="font-headline-sm text-title-md font-semibold text-primary">
+                      Defective LED Streetlight Cluster on 8th Main Crossroad
+                    </h3>
+<p class="font-body-sm text-body-sm text-on-surface-variant">
+                      Total blackout across 4 consecutive poles (Poles #W42-L10 to L13). Repaired by BBMP Electrical contractor.
+                    </p>
+</div>
+<div class="text-right flex flex-col items-end">
+<span class="text-[11px] font-label-sm uppercase tracking-wider text-outline">Closure Status</span>
+<span class="font-headline-sm text-title-md text-primary font-bold">Ward Verified</span>
+<span class="text-label-sm text-outline">TAT: 44 hours</span>
+</div>
+</div>
+<!-- Citizen Rating Bar Prompt -->
+<div class="mt-space-sm p-space-sm rounded bg-surface-container-low border border-outline-variant/30 flex items-center justify-between text-label-sm">
+<span class="text-on-surface-variant flex items-center gap-1">
+<span class="material-symbols-outlined text-tertiary-fixed-dim text-[16px]" style="font-variation-settings: 'FILL' 1;">star</span>
+                    How satisfied are you with this municipal resolution?
+                  </span>
+<div class="flex items-center gap-1 text-outline hover:text-on-tertiary-container cursor-pointer">
+<span class="material-symbols-outlined text-[18px]">star</span>
+<span class="material-symbols-outlined text-[18px]">star</span>
+<span class="material-symbols-outlined text-[18px]">star</span>
+<span class="material-symbols-outlined text-[18px]">star</span>
+<span class="material-symbols-outlined text-[18px]">star_border</span>
+</div>
+</div>
+</div>
+<!-- Item 3: Waste Pileup -->
+<div class="p-space-md hover:bg-surface-container/50 transition-colors">
+<div class="flex items-start justify-between gap-space-sm flex-wrap">
+<div class="space-y-1 max-w-xl">
+<div class="flex items-center gap-2 flex-wrap">
+<span class="font-mono text-label-sm font-semibold text-outline">REF #KA-BLR-2024-9104</span>
+<span class="inline-flex items-center gap-1 px-2 py-0.2 rounded text-[11px] font-label-sm bg-surface-container-high text-on-surface-variant border border-outline-variant/60">
+<span class="w-1.5 h-1.5 rounded-full bg-outline"></span>
+                        Under Review
+                      </span>
+<span class="text-label-sm text-outline">• Filed Yesterday (16:30)</span>
+</div>
+<h3 class="font-headline-sm text-title-md font-semibold text-primary">
+                      Unsegregated Commercial Waste Dump near Indiranagar Park
+                    </h3>
+<p class="font-body-sm text-body-sm text-on-surface-variant">
+                      Night garbage dumping by commercial kitchens on 12th Main perimeter sidewalk.
+                    </p>
+</div>
+<div class="text-right flex flex-col items-end">
+<span class="text-[11px] font-label-sm uppercase tracking-wider text-outline">Next Review</span>
+<span class="font-headline-sm text-title-md text-primary font-bold">Today, 14:00</span>
+<span class="text-label-sm text-outline">Health Inspector Route</span>
+</div>
+</div>
+</div>
+</div>
+<!-- Footer Pagination / Quick Summary -->
+<div class="p-space-sm bg-surface-container border-t border-outline-variant/30 flex items-center justify-between text-label-sm">
+<span class="text-on-surface-variant">Showing 3 of 3 recorded grievances (2024–2025 cycle)</span>
+<a class="text-primary hover:underline font-semibold flex items-center gap-1" href="#">
+                View Grievance Archive
+                <span class="material-symbols-outlined text-[14px]">arrow_forward</span>
+</a>
+</div>
+</section>
+<!-- RECENT BILL & REGULATORY DOCUMENT ANALYSES -->
+<section class="bg-surface-container-low rounded-lg border border-outline-variant/40 overflow-hidden" id="bills-section">
+<div class="p-space-md border-b border-outline-variant/30 flex items-center justify-between">
+<div>
+<h2 class="font-headline-sm text-title-lg font-bold text-primary flex items-center gap-2">
+<span class="material-symbols-outlined text-primary text-[20px]">fact_check</span>
+                  Document &amp; Utility Tariff Interpretations
+                </h2>
+<p class="font-label-sm text-label-sm text-on-surface-variant mt-0.5">Automated plain-language breakdowns of utility demands &amp; state notices</p>
+</div>
+<button class="text-label-sm font-label-sm px-2.5 py-1.5 rounded bg-surface-container-lowest border border-outline-variant/60 hover:bg-surface-container text-primary font-semibold">
+                Scan New Bill
+              </button>
+</div>
+<div class="overflow-x-auto">
+<table class="w-full text-left border-collapse font-body-sm text-body-sm">
+<thead>
+<tr class="border-b border-outline-variant/30 bg-surface-container text-outline text-[12px] font-label-md uppercase tracking-wider">
+<th class="py-2.5 px-space-md font-semibold">Document / Utility</th>
+<th class="py-2.5 px-space-md font-semibold">Billed Sum</th>
+<th class="py-2.5 px-space-md font-semibold">JanSetu Tariff Audit Flag</th>
+<th class="py-2.5 px-space-md font-semibold">Due Date</th>
+<th class="py-2.5 px-space-md text-right font-semibold">Plain Summary</th>
+</tr>
+</thead>
+<tbody class="divide-y divide-outline-variant/30">
+<!-- Row 1: BESCOM -->
+<tr class="hover:bg-surface-container/40 transition-colors">
+<td class="py-3 px-space-md">
+<div class="font-semibold text-primary">BESCOM Electricity Bill</div>
+<div class="text-[12px] text-outline">RR No: W42E-98012 • Sep 2024</div>
+</td>
+<td class="py-3 px-space-md font-headline-sm text-title-md font-bold text-primary">
+                      ₹2,840
+                    </td>
+<td class="py-3 px-space-md">
+<span class="inline-flex items-center gap-1 px-2 py-0.5 rounded text-[11px] font-label-sm bg-secondary/15 text-secondary border border-secondary/30">
+<span class="material-symbols-outlined text-[13px]">trending_up</span>
+                        FAC increased by ₹210 vs August
+                      </span>
+</td>
+<td class="py-3 px-space-md font-label-sm text-label-sm text-secondary font-semibold">
+                      Oct 24, 2024
+                    </td>
+<td class="py-3 px-space-md text-right">
+<button class="px-2 py-1 rounded bg-surface-container-lowest hover:bg-surface-container border border-outline-variant/60 text-primary text-label-sm font-semibold">
+                        View Explainer
+                      </button>
+</td>
+</tr>
+<!-- Row 2: BBMP SAS Tax -->
+<tr class="hover:bg-surface-container/40 transition-colors">
+<td class="py-3 px-space-md">
+<div class="font-semibold text-primary">BBMP Property Tax SAS</div>
+<div class="text-[12px] text-outline">Property PID: 042-W0194-12 • 2024-25</div>
+</td>
+<td class="py-3 px-space-md font-headline-sm text-title-md font-bold text-primary">
+                      ₹12,450
+                    </td>
+<td class="py-3 px-space-md">
+<span class="inline-flex items-center gap-1 px-2 py-0.5 rounded text-[11px] font-label-sm bg-primary/10 text-primary border border-primary/20">
+<span class="material-symbols-outlined text-[13px]">check</span>
+                        5% Early Rebate Claimed • Receipt Valid
+                      </span>
+</td>
+<td class="py-3 px-space-md font-label-sm text-label-sm text-outline">
+                      Paid (May 2024)
+                    </td>
+<td class="py-3 px-space-md text-right">
+<button class="px-2 py-1 rounded bg-surface-container-lowest hover:bg-surface-container border border-outline-variant/60 text-primary text-label-sm font-semibold">
+                        Receipt Card
+                      </button>
+</td>
+</tr>
+<!-- Row 3: Revenue Circular -->
+<tr class="hover:bg-surface-container/40 transition-colors">
+<td class="py-3 px-space-md">
+<div class="font-semibold text-primary">Revenue Circular #RD/82</div>
+<div class="text-[12px] text-outline">Dept. of Stamps &amp; Registration</div>
+</td>
+<td class="py-3 px-space-md text-outline font-label-sm">
+                      N/A (Statutory)
+                    </td>
+<td class="py-3 px-space-md">
+<span class="inline-flex items-center gap-1 px-2 py-0.5 rounded text-[11px] font-label-sm bg-tertiary-fixed/30 text-on-tertiary-fixed-variant border border-outline-variant/50">
+<span class="material-symbols-outlined text-[13px]">info</span>
+                        High Relevance to Indiranagar A-Khata Properties
+                      </span>
+</td>
+<td class="py-3 px-space-md font-label-sm text-label-sm text-outline">
+                      In Effect
+                    </td>
+<td class="py-3 px-space-md text-right">
+<button class="px-2 py-1 rounded bg-surface-container-lowest hover:bg-surface-container border border-outline-variant/60 text-primary text-label-sm font-semibold">
+                        Plain Digest
+                      </button>
+</td>
+</tr>
+</tbody>
+</table>
+</div>
+</section>
+</div>
+<!-- STATE PREVIEW 2: NEW CITIZEN ONBOARDING (Initially Hidden) -->
+<div class="hidden bg-surface-container-low rounded-lg border border-outline-variant/40 p-space-xl text-center" id="onboardingContainer">
+<div class="max-w-md mx-auto space-y-space-md">
+<div class="w-16 h-16 rounded-full bg-primary/10 text-primary flex items-center justify-center mx-auto border border-primary/20">
+<span class="material-symbols-outlined text-[32px]">foundation</span>
+</div>
+<div>
+<span class="text-[11px] font-label-sm uppercase tracking-wider text-secondary font-bold">New Resident Registration</span>
+<h3 class="font-headline-lg text-headline-md text-primary mt-1">Activate Your Ward Desk</h3>
+<p class="font-body-md text-body-md text-on-surface-variant mt-2">
+                You are 2 steps away from real-time grievance tracking and automated utility rebate detection.
+              </p>
+</div>
+<!-- Onboarding Checklist -->
+<div class="bg-surface-container-lowest p-space-md rounded border border-outline-variant/50 text-left space-y-space-sm font-body-sm">
+<div class="flex items-center gap-3">
+<span class="material-symbols-outlined text-primary text-[20px]" style="font-variation-settings: 'FILL' 1;">check_circle</span>
+<span class="line-through text-outline">Phone &amp; Aadhaar Profile Linking</span>
+</div>
+<div class="flex items-center gap-3">
+<span class="material-symbols-outlined text-secondary text-[20px]">radio_button_unchecked</span>
+<span class="font-semibold text-primary">Map Property Tax PID to Ward 42</span>
+</div>
+<div class="flex items-center gap-3">
+<span class="material-symbols-outlined text-outline text-[20px]">radio_button_unchecked</span>
+<span class="text-on-surface-variant">Import BESCOM Connection ID (RR Number)</span>
+</div>
+</div>
+<button class="w-full py-2.5 rounded bg-primary text-on-primary font-label-lg text-label-lg hover:bg-primary-container transition-colors shadow-sm">
+              Link Property PID to Continue →
+            </button>
+</div>
+</div>
+<!-- STATE PREVIEW 3: PENDING ACTION VIEW (Initially Hidden) -->
+<div class="hidden bg-surface-container-low rounded-lg border border-secondary/40 p-space-lg space-y-space-md" id="pendingActionContainer">
+<div class="flex items-center gap-space-sm">
+<span class="material-symbols-outlined text-secondary text-[24px]">crisis_alert</span>
+<div>
+<h3 class="font-headline-sm text-title-lg font-bold text-secondary">Immediate Resident Interventions (1 Priority Item)</h3>
+<p class="text-body-sm text-on-surface-variant">Action required to prevent lapse of civic subsidy allocation.</p>
+</div>
+</div>
+<div class="p-space-md rounded bg-surface-container-lowest border border-outline-variant/50 flex flex-col md:flex-row md:items-center justify-between gap-space-md">
+<div>
+<span class="font-mono text-label-sm text-secondary font-bold">CASE #DOC-SURYA-2024</span>
+<h4 class="font-headline-sm text-title-md font-semibold text-primary mt-1">Aadhaar OCR Verification Pending: PM Surya Ghar</h4>
+<p class="font-body-sm text-body-sm text-on-surface-variant mt-1">
+                The National Portal requires re-upload of front and back scanned photo with clear residential address matching your electricity bill.
+              </p>
+</div>
+<button class="px-space-md py-2 rounded bg-secondary text-on-secondary hover:bg-secondary/90 font-label-lg text-label-lg shrink-0">
+              Upload Front/Back Now
+            </button>
+</div>
+</div>
+</div>
+<!-- RIGHT COLUMN: 35% / col-span-4 -->
+<div class="lg:col-span-4 space-y-space-lg">
+<!-- 1. HIGH URGENCY PANEL: PENDING ACTIONS & PROFILE STATS -->
+<section class="bg-surface-container-low rounded-lg border border-outline-variant/40 overflow-hidden">
+<div class="p-space-md border-b border-outline-variant/30 bg-surface-container">
+<div class="flex items-center justify-between">
+<span class="font-label-sm text-label-sm uppercase tracking-wider text-secondary font-bold flex items-center gap-1.5">
+<span class="w-2 h-2 rounded-full bg-secondary"></span>
+                Action Required
+              </span>
+<span class="px-1.5 py-0.5 rounded text-[11px] font-label-sm bg-secondary/15 text-secondary font-semibold">2 Critical</span>
+</div>
+<h3 class="font-headline-sm text-title-md font-bold text-primary mt-1">Required Verifications</h3>
+</div>
+<div class="p-space-md space-y-space-md">
+<!-- Alert 1 -->
+<div class="p-space-sm rounded bg-surface-container-lowest border border-outline-variant/40 space-y-2">
+<div class="flex items-start gap-2">
+<span class="material-symbols-outlined text-secondary text-[20px] shrink-0 mt-0.5">fingerprint</span>
+<div>
+<h4 class="font-title-md text-body-sm font-bold text-primary leading-tight">Aadhaar e-KYC Pending</h4>
+<p class="font-body-sm text-[13px] text-on-surface-variant mt-0.5">PM Surya Ghar Yojana subsidy approval awaits biometric linkage.</p>
+</div>
+</div>
+<button class="w-full text-center py-1 rounded bg-secondary/10 hover:bg-secondary/20 text-secondary text-label-sm font-semibold border border-secondary/20">
+                Upload Scanned Copy →
+              </button>
+</div>
+<!-- Alert 2 -->
+<div class="p-space-sm rounded bg-surface-container-lowest border border-outline-variant/40 space-y-2">
+<div class="flex items-start gap-2">
+<span class="material-symbols-outlined text-on-tertiary-container text-[20px] shrink-0 mt-0.5">add_a_photo</span>
+<div>
+<h4 class="font-title-md text-body-sm font-bold text-primary leading-tight">Site Photo Needed: #8821</h4>
+<p class="font-body-sm text-[13px] text-on-surface-variant mt-0.5">Junior Engineer Patil requested geo-tagged photo of road leakage.</p>
+</div>
+</div>
+<button class="w-full text-center py-1 rounded bg-surface-container hover:bg-surface-container-high text-primary text-label-sm font-semibold border border-outline-variant/60">
+                Attach Geo-photo →
+              </button>
+</div>
+<!-- Profile Completion Progress Bar -->
+<div class="pt-space-xs border-t border-outline-variant/30 space-y-1.5">
+<div class="flex items-center justify-between text-label-sm">
+<span class="text-outline">Citizen Profile Strength</span>
+<span class="font-bold text-primary">80% Verified</span>
+</div>
+<div class="w-full h-1.5 rounded-full bg-surface-container overflow-hidden">
+<div class="h-full bg-primary rounded-full" style="width: 80%"></div>
+</div>
+<span class="text-[11px] text-outline block">Add family ration number to reach 100% and unlock food security grants.</span>
+</div>
+</div>
+</section>
+<!-- 2. SAVED WELFARE SCHEMES & ELIGIBILITY RADAR -->
+<section class="bg-surface-container-low rounded-lg border border-outline-variant/40 overflow-hidden" id="schemes-section">
+<div class="p-space-md border-b border-outline-variant/30 flex items-center justify-between">
+<div>
+<h3 class="font-headline-sm text-title-md font-bold text-primary">Eligible Welfare Schemes</h3>
+<p class="font-label-sm text-label-sm text-on-surface-variant">Profile Matched: Ward 42</p>
+</div>
+<span class="px-2 py-0.5 rounded text-[11px] font-label-sm bg-primary/10 text-primary font-bold">4 Tracked</span>
+</div>
+<div class="divide-y divide-outline-variant/30">
+<!-- Scheme 1 -->
+<div class="p-space-md hover:bg-surface-container/50 transition-colors">
+<div class="flex items-center justify-between">
+<span class="text-[10px] font-label-sm uppercase tracking-wider font-bold text-primary">Union Ministry of MNRE</span>
+<span class="px-1.5 py-0.2 rounded text-[10px] font-label-sm bg-primary text-on-primary font-semibold">95% Match</span>
+</div>
+<h4 class="font-headline-sm text-body-md font-bold text-primary mt-1">PM Surya Ghar: Muft Bijli Yojana</h4>
+<p class="font-body-sm text-[13px] text-on-surface-variant mt-0.5">Rooftop solar capital subsidy up to ₹78,000 for residential metering.</p>
+<div class="mt-2 flex items-center justify-between text-label-sm">
+<span class="text-secondary font-medium">Status: Draft Saved</span>
+<a class="text-primary hover:underline font-semibold" href="#">Resume Filing →</a>
+</div>
+</div>
+<!-- Scheme 2 -->
+<div class="p-space-md hover:bg-surface-container/50 transition-colors">
+<div class="flex items-center justify-between">
+<span class="text-[10px] font-label-sm uppercase tracking-wider font-bold text-outline">Govt of Karnataka</span>
+<span class="px-1.5 py-0.2 rounded text-[10px] font-label-sm bg-primary/20 text-primary font-semibold">Active</span>
+</div>
+<h4 class="font-headline-sm text-body-md font-bold text-primary mt-1">Gruha Jyothi Electricity Scheme</h4>
+<p class="font-body-sm text-[13px] text-on-surface-variant mt-0.5">Zero electricity tariff up to 200 units monthly entitlement.</p>
+<div class="mt-2 flex items-center justify-between text-label-sm">
+<span class="text-primary font-semibold flex items-center gap-1">
+<span class="material-symbols-outlined text-[14px]">check</span> Zero-Bill Beneficiary
+                </span>
+<span class="text-outline">Auto-renewed</span>
+</div>
+</div>
+<!-- Scheme 3 -->
+<div class="p-space-md hover:bg-surface-container/50 transition-colors">
+<div class="flex items-center justify-between">
+<span class="text-[10px] font-label-sm uppercase tracking-wider font-bold text-outline">MoHUA</span>
+<span class="px-1.5 py-0.2 rounded text-[10px] font-label-sm bg-surface-container-high text-on-surface-variant">Check Criteria</span>
+</div>
+<h4 class="font-headline-sm text-body-md font-bold text-primary mt-1">PMAY (Urban 2.0) Housing Scheme</h4>
+<p class="font-body-sm text-[13px] text-on-surface-variant mt-0.5">Interest subsidy scheme on urban home construction/acquisition.</p>
+<div class="mt-2 flex items-center justify-between text-label-sm">
+<span class="text-secondary font-semibold">Window Closes Nov 15</span>
+<a class="text-primary hover:underline font-semibold" href="#">Check Rules →</a>
+</div>
+</div>
+</div>
+<div class="p-space-sm bg-surface-container border-t border-outline-variant/30 text-center">
+<a class="text-primary hover:underline font-label-lg text-label-lg font-bold" href="#">
+              Explore 18 More Matched State Schemes →
+            </a>
+</div>
+</section>
+<!-- 3. MUNICIPAL ANNOUNCEMENTS & WARD TIMELINES -->
+<section class="bg-surface-container-low rounded-lg border border-outline-variant/40 p-space-md space-y-space-md">
+<div class="flex items-center justify-between">
+<h3 class="font-headline-sm text-title-md font-bold text-primary flex items-center gap-2">
+<span class="material-symbols-outlined text-[20px] text-primary">campaign</span>
+              Ward 42 Gazettes
+            </h3>
+<span class="text-[11px] font-label-sm text-outline">Updated 2h ago</span>
+</div>
+<div class="space-y-space-sm">
+<div class="p-space-sm rounded bg-surface-container-lowest border-l-2 border-secondary space-y-1">
+<div class="flex items-center justify-between text-[11px] font-label-sm">
+<span class="text-secondary font-bold">Water Maintenance Notice</span>
+<span class="text-outline">Oct 25</span>
+</div>
+<p class="font-body-sm text-[13px] text-on-surface font-medium leading-snug">
+                Scheduled BWSSB Cauvery Line repair on Indiranagar 100ft road. Supply disruption: Oct 25, 06:00 to 18:00.
+              </p>
+</div>
+<div class="p-space-sm rounded bg-surface-container-lowest border-l-2 border-primary space-y-1">
+<div class="flex items-center justify-between text-[11px] font-label-sm">
+<span class="text-primary font-bold">BBMP Tax Lok Adalat</span>
+<span class="text-outline">Nov 02</span>
+</div>
+<p class="font-body-sm text-[13px] text-on-surface font-medium leading-snug">
+                Special hearing bench for SAS property tax penalties waiver at Mayo Hall Public Utility Hall.
+              </p>
+</div>
+</div>
+<!-- Official Helpdesk Officer Card -->
+<div class="pt-space-sm border-t border-outline-variant/30 text-label-sm space-y-1">
+<span class="text-outline uppercase tracking-wider text-[10px] block font-bold">Ward 42 Nodal Helpdesk</span>
+<div class="flex items-center justify-between font-semibold text-primary">
+<span>Shri K. Venkatesh (AE, Ward 42)</span>
+<span>080-22660000</span>
+</div>
+<div class="text-[12px] text-on-surface-variant flex items-center justify-between">
+<span>Ward Office: 12th Main, HAL 2nd Stage</span>
+<span class="text-primary font-medium">10:00 - 17:30</span>
+</div>
+</div>
+</section>
+</div>
+</div>
+<!-- MODAL: QUICK GRIEVANCE REGISTRATION (Hidden by Default) -->
+<div class="hidden fixed inset-0 z-50 bg-inverse-surface/40 backdrop-blur-sm flex items-center justify-center p-4" id="complaintModal">
+<div class="bg-surface-container-lowest max-w-xl w-full rounded-lg border border-outline-variant/60 shadow-xl overflow-hidden text-on-surface">
+<div class="p-space-md bg-surface-container-low border-b border-outline-variant/40 flex items-center justify-between">
+<div class="flex items-center gap-2">
+<span class="material-symbols-outlined text-secondary">edit_document</span>
+<h3 class="font-headline-sm text-title-lg font-bold text-primary">File Official Civic Grievance</h3>
+</div>
+<button class="p-1 rounded text-outline hover:text-on-surface" onclick="document.getElementById('complaintModal').classList.add('hidden')">
+<span class="material-symbols-outlined text-[20px]">close</span>
+</button>
+</div>
+<form class="p-space-lg space-y-space-md font-body-sm" onsubmit="event.preventDefault(); alert('Petition submitted with Reference #KA-BLR-2024-9412'); document.getElementById('complaintModal').classList.add('hidden');">
+<div>
+<label class="block font-label-md text-label-md text-primary mb-1">Ward Jurisdiction</label>
+<input class="w-full p-2 bg-surface-container-low border border-outline-variant/60 rounded text-on-surface font-mono text-[13px] focus:outline-none" readonly="" type="text" value="Ward 42 (Indiranagar / Bengaluru East) — Nodal AE: K. Venkatesh"/>
+</div>
+<div>
+<label class="block font-label-md text-label-md text-primary mb-1">Grievance Category</label>
+<select class="w-full p-2 bg-surface-container-lowest border border-outline-variant/60 rounded text-on-surface focus:outline-none focus:border-primary">
+<option>BWSSB - Water Pipeline Leakage &amp; Low Pressure</option>
+<option>BBMP - Pothole &amp; Road Deterioration</option>
+<option>BESCOM - Streetlight Cluster Failure</option>
+<option>Solid Waste - Uncollected Garbage / Blackspot</option>
+</select>
+</div>
+<div>
+<label class="block font-label-md text-label-md text-primary mb-1">Petition Brief</label>
+<textarea class="w-full p-2 bg-surface-container-lowest border border-outline-variant/60 rounded text-on-surface focus:outline-none focus:border-primary" placeholder="Provide street landmarks, pole numbers, or duration of the defect..." rows="3"></textarea>
+</div>
+<div class="p-space-sm rounded bg-surface-container-low border border-outline-variant/40 flex items-center justify-between text-label-sm">
+<span class="text-outline flex items-center gap-1">
+<span class="material-symbols-outlined text-[16px]">location_on</span>
+              GPS Geo-Tagging enabled (Ward 42)
+            </span>
+<button class="text-secondary font-semibold hover:underline" type="button">Attach Geotagged Photo</button>
+</div>
+<div class="pt-space-sm border-t border-outline-variant/30 flex items-center justify-end gap-space-sm">
+<button class="px-space-md py-2 rounded border border-outline-variant/60 text-on-surface-variant font-label-lg" onclick="document.getElementById('complaintModal').classList.add('hidden')" type="button">
+              Cancel
+            </button>
+<button class="px-space-md py-2 rounded bg-primary text-on-primary font-label-lg hover:bg-primary-container" type="submit">
+              Submit to Ward Registry
+            </button>
+</div>
+</form>
+</div>
+</div>
+</div>
+</div>
+<script>
+  function switchState(state) {
+    const liveFeed = document.getElementById('liveFeedContainer');
+    const onboard = document.getElementById('onboardingContainer');
+    const action = document.getElementById('pendingActionContainer');
+    
+    const liveBtn = document.getElementById('tabLiveBtn');
+    const onboardBtn = document.getElementById('tabOnboardBtn');
+    const actionBtn = document.getElementById('tabActionBtn');
+
+    // Reset buttons
+    [liveBtn, onboardBtn, actionBtn].forEach(btn => {
+      btn.className = 'px-3 py-1 rounded text-on-surface-variant hover:text-on-surface hover:bg-surface-container-high transition-all';
+    });
+
+    // Hide all
+    liveFeed.classList.add('hidden');
+    onboard.classList.add('hidden');
+    action.classList.add('hidden');
+
+    if(state === 'live') {
+      liveFeed.classList.remove('hidden');
+      liveBtn.className = 'px-3 py-1 rounded font-semibold bg-primary text-on-primary transition-all';
+    } else if(state === 'onboard') {
+      onboard.classList.remove('hidden');
+      onboardBtn.className = 'px-3 py-1 rounded font-semibold bg-primary text-on-primary transition-all';
+    } else if(state === 'action') {
+      action.classList.remove('hidden');
+      actionBtn.className = 'px-3 py-1 rounded font-semibold bg-secondary text-on-secondary transition-all';
+    }
+  }
+</script></main></div></body></html>
