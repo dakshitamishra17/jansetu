@@ -4,7 +4,6 @@ import path from 'node:path';
 import express, { type NextFunction, type Request, type Response } from 'express';
 import dotenv from 'dotenv';
 import multer from 'multer';
-import { createServer as createViteServer } from 'vite';
 import { db, hashPassword, nextComplaintReference, uploadsDir, verifyPassword } from './server/db.ts';
 import { HELPLINES_DATASET, SCHEMES_DATASET } from './server/schemesData.ts';
 import {
@@ -33,7 +32,7 @@ import { computeDueRemindersForAnalyses, type DueReminderItem } from './shared/r
 
 dotenv.config();
 
-const PORT = 3000;
+const PORT = Number(process.env.PORT) || 3000;
 const SESSION_COOKIE_NAME = 'jansetu_session';
 const SESSION_SECRET =
   process.env.SESSION_SECRET && process.env.SESSION_SECRET.length >= 16
@@ -176,8 +175,16 @@ function parseCookies(cookieHeader: string | undefined): Record<string, string> 
   return out;
 }
 
+function isHttpsRequest(req: Request): boolean {
+  const forwardedProto = String(req.headers['x-forwarded-proto'] || '')
+    .split(',')[0]
+    .trim()
+    .toLowerCase();
+  return req.secure || forwardedProto === 'https';
+}
+
 function setSessionCookie(req: Request, res: Response, token: string) {
-  const isHttps = req.secure || req.headers['x-forwarded-proto'] === 'https';
+  const isHttps = isHttpsRequest(req);
   const parts = [
     `${SESSION_COOKIE_NAME}=${encodeURIComponent(token)}`,
     'Path=/',
@@ -193,7 +200,7 @@ function setSessionCookie(req: Request, res: Response, token: string) {
 }
 
 function clearSessionCookie(req: Request, res: Response) {
-  const isHttps = req.secure || req.headers['x-forwarded-proto'] === 'https';
+  const isHttps = isHttpsRequest(req);
   const parts = [
     `${SESSION_COOKIE_NAME}=`,
     'Path=/',
@@ -266,11 +273,17 @@ function requireAuth(req: AuthenticatedRequest, res: Response, next: NextFunctio
   ) {
     const xrw = req.headers['x-requested-with'];
     const origin = req.headers.origin;
-    const host = (req.headers['x-forwarded-host'] as string | undefined) || req.headers.host;
+    const rawHost = (req.headers['x-forwarded-host'] as string | undefined) || req.headers.host;
+    const host = rawHost ? rawHost.split(',')[0].trim() : '';
     let originOk = false;
-    if (origin && host) {
+    if (origin) {
       try {
-        originOk = new URL(origin).host === host;
+        const parsedOrigin = new URL(origin);
+        if (host && parsedOrigin.host === host) {
+          originOk = true;
+        } else if (process.env.APP_URL) {
+          originOk = parsedOrigin.origin === new URL(process.env.APP_URL).origin;
+        }
       } catch {
         originOk = false;
       }
@@ -3539,10 +3552,11 @@ async function startServer() {
   if (process.env.NODE_ENV === 'production') {
     const distDir = path.resolve(process.cwd(), 'dist');
     app.use(express.static(distDir));
-    app.get('*all', (_req, res) => {
+    app.get('*', (_req, res) => {
       res.sendFile(path.join(distDir, 'index.html'));
     });
   } else {
+    const { createServer: createViteServer } = await import('vite');
     const vite = await createViteServer({
       server: { middlewareMode: true },
       appType: 'spa',
