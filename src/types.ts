@@ -289,6 +289,25 @@ export interface AdminAnalyticsResponse {
   averageResolutionHours: number | null;
 }
 
+export interface CivicAreaSummary {
+  area: string;
+  areaKey: string;
+  lat: number;
+  lng: number;
+  openCount: number;
+  overdueCount: number;
+  resolvedCount: number;
+  totalCount: number;
+  byCategory: Record<string, number>;
+}
+
+export interface AdminMapAreasResponse {
+  areas: CivicAreaSummary[];
+  availableCategories: string[];
+  scope: 'all' | 'department';
+  department: string | null;
+}
+
 export interface OfficerOverviewSummary {
   assignedToMeCount: number;
   openCount: number;

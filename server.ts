@@ -2300,6 +2300,157 @@ async function startServer() {
     });
   }
 
+  function handleDepartmentOrAdminMapAreas(req: AuthenticatedRequest, res: Response) {
+    const user = req.authUser!;
+    if (user.role === 'officer' && !user.department) {
+      res.status(403).json({
+        error: 'Department Officer account with an assigned department is required.',
+      });
+      return;
+    }
+
+    const requestedDept = typeof req.query.department === 'string' ? req.query.department.trim() : '';
+    if (user.role === 'officer' && requestedDept && requestedDept !== user.department) {
+      res.status(403).json({
+        error: 'Access denied: officers can only view map areas for their assigned department.',
+      });
+      return;
+    }
+
+    syncComplaintSlaBreaches();
+
+    const baseWhere = ["user_id != 'prototype-public-sample'", 'lat IS NOT NULL', 'lng IS NOT NULL'];
+    const baseParams: string[] = [];
+
+    if (user.role === 'officer') {
+      baseWhere.push('department = ?');
+      baseParams.push(user.department);
+    }
+
+    const availableCatRows = db
+      .prepare(`SELECT DISTINCT category FROM complaints WHERE ${baseWhere.join(' AND ')}`)
+      .all(...baseParams) as Array<{ category: string }>;
+    const catSet = new Set(availableCatRows.map((r) => r.category).filter(Boolean));
+    const availableCategories = CIVIC_CATEGORIES.filter((cat) => catSet.has(cat));
+    for (const extraCat of catSet) {
+      if (!availableCategories.includes(extraCat as (typeof CIVIC_CATEGORIES)[number])) {
+        availableCategories.push(extraCat as (typeof CIVIC_CATEGORIES)[number]);
+      }
+    }
+
+    const categoryFilter = typeof req.query.category === 'string' ? req.query.category.trim() : '';
+    const statusFilter = typeof req.query.status === 'string' ? req.query.status.trim() : '';
+
+    const whereClauses = [...baseWhere];
+    const queryParams = [...baseParams];
+    if (categoryFilter && categoryFilter !== 'All') {
+      whereClauses.push('category = ?');
+      queryParams.push(categoryFilter);
+    }
+    if (statusFilter && statusFilter !== 'All') {
+      whereClauses.push('status = ?');
+      queryParams.push(statusFilter);
+    }
+
+    const rows = db
+      .prepare(
+        `SELECT general_area, category, status, lat, lng, is_overdue
+         FROM complaints
+         WHERE ${whereClauses.join(' AND ')}`
+      )
+      .all(...queryParams) as Array<{
+      general_area: string | null;
+      category: string;
+      status: string;
+      lat: number;
+      lng: number;
+      is_overdue: number;
+    }>;
+
+    const areaMap = new Map<
+      string,
+      {
+        area: string;
+        areaKey: string;
+        latSum: number;
+        lngSum: number;
+        openCount: number;
+        overdueCount: number;
+        resolvedCount: number;
+        totalCount: number;
+        byCategory: Record<string, number>;
+      }
+    >();
+
+    for (const r of rows) {
+      if (typeof r.lat !== 'number' || typeof r.lng !== 'number' || !Number.isFinite(r.lat) || !Number.isFinite(r.lng)) {
+        continue;
+      }
+      const normalizedAreaName = (typeof r.general_area === 'string' ? r.general_area : '')
+        .trim()
+        .replace(/\s+/g, ' ');
+      const displayArea = normalizedAreaName || 'Municipal Ward Area';
+      const areaKey = displayArea.toLowerCase();
+
+      let entry = areaMap.get(areaKey);
+      if (!entry) {
+        entry = {
+          area: displayArea,
+          areaKey,
+          latSum: 0,
+          lngSum: 0,
+          openCount: 0,
+          overdueCount: 0,
+          resolvedCount: 0,
+          totalCount: 0,
+          byCategory: {},
+        };
+        areaMap.set(areaKey, entry);
+      }
+
+      entry.latSum += r.lat;
+      entry.lngSum += r.lng;
+      entry.totalCount += 1;
+      if (r.status === 'Resolved') {
+        entry.resolvedCount += 1;
+      } else {
+        entry.openCount += 1;
+        if (Boolean(r.is_overdue)) {
+          entry.overdueCount += 1;
+        }
+      }
+      const catKey = (r.category || 'Other Civic Issue').trim() || 'Other Civic Issue';
+      entry.byCategory[catKey] = (entry.byCategory[catKey] || 0) + 1;
+    }
+
+    const areas = Array.from(areaMap.values())
+      .map((entry) => ({
+        area: entry.area,
+        areaKey: entry.areaKey,
+        lat: Number((entry.latSum / entry.totalCount).toFixed(3)),
+        lng: Number((entry.lngSum / entry.totalCount).toFixed(3)),
+        openCount: entry.openCount,
+        overdueCount: entry.overdueCount,
+        resolvedCount: entry.resolvedCount,
+        totalCount: entry.totalCount,
+        byCategory: entry.byCategory,
+      }))
+      .sort(
+        (a, b) =>
+          b.openCount - a.openCount ||
+          b.overdueCount - a.overdueCount ||
+          b.totalCount - a.totalCount ||
+          a.area.localeCompare(b.area)
+      );
+
+    res.json({
+      areas,
+      availableCategories,
+      scope: user.role === 'officer' ? 'department' : 'all',
+      department: user.role === 'officer' ? user.department : null,
+    });
+  }
+
   function handleMergeDuplicateComplaints(req: AuthenticatedRequest, res: Response) {
     const actor = req.authUser!;
     const primary = db
@@ -2499,6 +2650,9 @@ async function startServer() {
 
   app.get('/api/admin/analytics', requireAuth, requireSuperAdmin, handleDepartmentOrAdminAnalytics);
   app.get('/api/officer/analytics', requireAuth, requireOfficerOrSuperAdmin, handleDepartmentOrAdminAnalytics);
+
+  app.get('/api/admin/map-areas', requireAuth, requireSuperAdmin, handleDepartmentOrAdminMapAreas);
+  app.get('/api/officer/map-areas', requireAuth, requireOfficerOrSuperAdmin, handleDepartmentOrAdminMapAreas);
 
   // Strictly department-scoped Officer Overview endpoint
   app.get('/api/officer/overview', requireAuth, requireOfficerOrSuperAdmin, (req: AuthenticatedRequest, res) => {

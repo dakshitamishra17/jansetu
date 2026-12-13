@@ -1,23 +1,27 @@
 import React, { useEffect, useRef, useState } from 'react';
 import L from 'leaflet';
 import { LocateFixed, MapPin } from 'lucide-react';
-import type { CivicMapPin, ComplaintStatus, Language } from '../types';
-import { STATUS_LABELS } from '../i18n/translations';
-import { CATEGORY_LABELS, labelFor } from '../constants/civic';
+import type { CivicAreaSummary, CivicMapPin, ComplaintStatus, Language } from '../types';
+import { STATUS_LABELS, getTranslations } from '../i18n/translations';
+import { CATEGORY_LABELS, CIVIC_CATEGORIES, getCategoryVisual, labelFor } from '../constants/civic';
 
 interface CivicLeafletMapProps {
-  mode: 'picker' | 'view' | 'pins';
+  mode: 'picker' | 'view' | 'pins' | 'areas';
   lat?: number | null;
   lng?: number | null;
   onSelectCoords?: (lat: number, lng: number) => void;
   pins?: CivicMapPin[];
+  areas?: CivicAreaSummary[];
+  selectedCategory?: string | null;
   showHeatLayer?: boolean;
-  focusCoords?: { lat: number; lng: number; zoom?: number } | null;
+  focusCoords?: { lat: number; lng: number; zoom?: number; areaKey?: string; seq?: number } | null;
   lang: Language;
   heightClass?: string;
 }
 
 const DEFAULT_CENTER: [number, number] = [12.9716, 77.5946]; // Bengaluru Civic Center
+const BHOPAL_CENTER: [number, number] = [23.2599, 77.4126]; // Bhopal fallback for areas mode when empty
+const BHOPAL_ZOOM = 11;
 
 function pinColor(status?: ComplaintStatus, isOverdue?: boolean): string {
   if (isOverdue && status !== 'Resolved') return '#b91c1c';
@@ -49,6 +53,167 @@ function createPinIcon(color: string): L.DivIcon {
     iconAnchor: [14, 26],
     popupAnchor: [0, -24],
   });
+}
+
+function describePieSlice(
+  cx: number,
+  cy: number,
+  radius: number,
+  startAngleDeg: number,
+  endAngleDeg: number
+): string {
+  const startRad = ((startAngleDeg - 90) * Math.PI) / 180;
+  const endRad = ((endAngleDeg - 90) * Math.PI) / 180;
+  const x1 = cx + radius * Math.cos(startRad);
+  const y1 = cy + radius * Math.sin(startRad);
+  const x2 = cx + radius * Math.cos(endRad);
+  const y2 = cy + radius * Math.sin(endRad);
+  const largeArcFlag = endAngleDeg - startAngleDeg > 180 ? 1 : 0;
+  return `M ${cx} ${cy} L ${x1.toFixed(2)} ${y1.toFixed(2)} A ${radius} ${radius} 0 ${largeArcFlag} 1 ${x2.toFixed(
+    2
+  )} ${y2.toFixed(2)} Z`;
+}
+
+function createAreaPieIcon(area: CivicAreaSummary, selectedCategory?: string | null): L.DivIcon {
+  const size = Math.min(62, Math.max(34, Math.round(32 + Math.sqrt(Math.max(area.openCount, 0)) * 7)));
+  const cx = size / 2;
+  const cy = size / 2;
+  const outerR = size / 2 - 2;
+  const innerR = Math.max(9, Math.round(size * 0.27));
+
+  const orderedEntries: Array<[string, number]> = [];
+  const seen = new Set<string>();
+  for (const cat of CIVIC_CATEGORIES) {
+    const cnt = area.byCategory[cat] || 0;
+    if (cnt > 0) {
+      orderedEntries.push([cat, cnt]);
+      seen.add(cat);
+    }
+  }
+  for (const [cat, cnt] of Object.entries(area.byCategory)) {
+    if (!seen.has(cat) && cnt > 0) {
+      orderedEntries.push([cat, cnt]);
+    }
+  }
+
+  const totalFromSlices = orderedEntries.reduce((sum, [, cnt]) => sum + cnt, 0);
+  const displayCount = area.totalCount || totalFromSlices;
+  const activeFilter = selectedCategory && selectedCategory !== 'All' ? selectedCategory : null;
+
+  let slicesSvg = '';
+  if (activeFilter) {
+    const color = getCategoryVisual(activeFilter).color;
+    slicesSvg = `<circle cx="${cx}" cy="${cy}" r="${outerR}" fill="${color}" stroke="#ffffff" stroke-width="2" />`;
+  } else if (orderedEntries.length <= 1 || totalFromSlices <= 0) {
+    const singleColor =
+      orderedEntries.length === 1 ? getCategoryVisual(orderedEntries[0][0]).color : '#6B7280';
+    slicesSvg = `<circle cx="${cx}" cy="${cy}" r="${outerR}" fill="${singleColor}" stroke="#ffffff" stroke-width="2" />`;
+  } else {
+    let currentAngle = 0;
+    const paths: string[] = [];
+    for (let idx = 0; idx < orderedEntries.length; idx += 1) {
+      const [cat, cnt] = orderedEntries[idx];
+      const sweep = idx === orderedEntries.length - 1 ? 360 - currentAngle : (cnt / totalFromSlices) * 360;
+      const color = getCategoryVisual(cat).color;
+      paths.push(
+        `<path d="${describePieSlice(
+          cx,
+          cy,
+          outerR,
+          currentAngle,
+          currentAngle + sweep
+        )}" fill="${color}" stroke="#ffffff" stroke-width="1" />`
+      );
+      currentAngle += sweep;
+    }
+    slicesSvg = `${paths.join('')}<circle cx="${cx}" cy="${cy}" r="${outerR}" fill="none" stroke="#ffffff" stroke-width="2" />`;
+  }
+
+  const fontSize = displayCount >= 100 ? 10 : size >= 46 ? 12 : 11;
+  const ringColor = area.overdueCount > 0 ? '#b91c1c' : '#1b4332';
+
+  return L.divIcon({
+    className: 'jansetu-area-pie-marker',
+    html: `<div style="width:${size}px;height:${size}px;display:flex;align-items:center;justify-content:center;filter:drop-shadow(0 2px 5px rgba(0,0,0,0.32));">
+      <svg width="${size}" height="${size}" viewBox="0 0 ${size} ${size}" aria-hidden="true">
+        ${slicesSvg}
+        <circle cx="${cx}" cy="${cy}" r="${innerR}" fill="#ffffff" stroke="${ringColor}" stroke-width="1.5" />
+        <text x="${cx}" y="${cy}" text-anchor="middle" dominant-baseline="central" font-size="${fontSize}" font-weight="700" font-family="ui-sans-serif, system-ui, sans-serif" fill="#111827">${displayCount}</text>
+      </svg>
+    </div>`,
+    iconSize: [size, size],
+    iconAnchor: [cx, cy],
+    popupAnchor: [0, -cy + 4],
+  });
+}
+
+function buildAreaPopupHtml(area: CivicAreaSummary, lang: Language): string {
+  const t = getTranslations(lang);
+  const am = t.areaMap;
+
+  const catEntries: Array<[string, number]> = [];
+  const seen = new Set<string>();
+  for (const cat of CIVIC_CATEGORIES) {
+    const cnt = area.byCategory[cat] || 0;
+    if (cnt > 0) {
+      catEntries.push([cat, cnt]);
+      seen.add(cat);
+    }
+  }
+  for (const [cat, cnt] of Object.entries(area.byCategory)) {
+    if (!seen.has(cat) && cnt > 0) {
+      catEntries.push([cat, cnt]);
+    }
+  }
+
+  const categoryRowsHtml = catEntries
+    .map(([cat, cnt]) => {
+      const visual = getCategoryVisual(cat);
+      const label = labelFor(CATEGORY_LABELS, cat, lang);
+      return `<div style="display:flex;align-items:center;justify-content:space-between;gap:8px;font-size:11px;padding:2px 0;">
+        <span style="display:inline-flex;align-items:center;gap:5px;color:#1f2937;">
+          <span style="display:inline-block;width:8px;height:8px;border-radius:9999px;background:${visual.color};flex-shrink:0;"></span>
+          <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="${visual.color}" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" style="flex-shrink:0;">${visual.svgInner}</svg>
+          <span>${escapeHtml(label)}</span>
+        </span>
+        <strong style="color:#111827;font-variant-numeric:tabular-nums;">${cnt}</strong>
+      </div>`;
+    })
+    .join('');
+
+  return `
+    <div style="min-width:220px;max-width:270px;font-family:ui-sans-serif,system-ui,sans-serif;line-height:1.35;">
+      <div style="font-size:13px;font-weight:700;color:#1b4332;margin-bottom:6px;">${escapeHtml(
+        area.area
+      )}</div>
+      <div style="display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:4px;margin-bottom:8px;text-align:center;">
+        <div style="background:#f3f4f6;border-radius:4px;padding:4px 6px;">
+          <div style="font-size:10px;color:#4b5563;">${escapeHtml(am.openLabel)}</div>
+          <div style="font-size:13px;font-weight:700;color:#1b4332;font-variant-numeric:tabular-nums;">${
+            area.openCount
+          }</div>
+        </div>
+        <div style="background:#fef2f2;border-radius:4px;padding:4px 6px;">
+          <div style="font-size:10px;color:#991b1b;">${escapeHtml(am.overdueLabel)}</div>
+          <div style="font-size:13px;font-weight:700;color:#b91c1c;font-variant-numeric:tabular-nums;">${
+            area.overdueCount
+          }</div>
+        </div>
+        <div style="background:#f0fdf4;border-radius:4px;padding:4px 6px;">
+          <div style="font-size:10px;color:#166534;">${escapeHtml(am.resolvedLabel)}</div>
+          <div style="font-size:13px;font-weight:700;color:#166534;font-variant-numeric:tabular-nums;">${
+            area.resolvedCount
+          }</div>
+        </div>
+      </div>
+      <div style="border-top:1px solid #e5e7eb;padding-top:6px;">
+        <div style="font-size:10px;font-weight:700;text-transform:uppercase;letter-spacing:0.04em;color:#6b7280;margin-bottom:3px;">${escapeHtml(
+          am.categoryBreakdown
+        )}</div>
+        ${categoryRowsHtml}
+      </div>
+    </div>
+  `;
 }
 
 function escapeHtml(value: string): string {
@@ -136,6 +301,8 @@ export function CivicLeafletMap({
   lng,
   onSelectCoords,
   pins = [],
+  areas = [],
+  selectedCategory = null,
   showHeatLayer = false,
   focusCoords = null,
   lang,
@@ -145,6 +312,9 @@ export function CivicLeafletMap({
   const mapRef = useRef<L.Map | null>(null);
   const layerGroupRef = useRef<L.LayerGroup | null>(null);
   const heatLayerRef = useRef<CivicHeatCanvasLayer | null>(null);
+  const areaMarkersRef = useRef<Map<string, L.Marker>>(new Map());
+  const focusCoordsRef = useRef(focusCoords);
+  focusCoordsRef.current = focusCoords;
   const [locating, setLocating] = useState(false);
   const [geoError, setGeoError] = useState<string | null>(null);
 
@@ -152,12 +322,17 @@ export function CivicLeafletMap({
   useEffect(() => {
     if (!containerRef.current || mapRef.current) return;
 
-    const initialCenter: [number, number] =
-      typeof lat === 'number' && typeof lng === 'number' ? [lat, lng] : DEFAULT_CENTER;
+    const hasPointCoords = typeof lat === 'number' && typeof lng === 'number';
+    const initialCenter: [number, number] = hasPointCoords
+      ? [lat as number, lng as number]
+      : mode === 'areas' && areas.length === 0
+      ? BHOPAL_CENTER
+      : DEFAULT_CENTER;
+    const initialZoom = hasPointCoords ? 14 : mode === 'areas' && areas.length === 0 ? BHOPAL_ZOOM : 12;
 
     const map = L.map(containerRef.current, {
       center: initialCenter,
-      zoom: typeof lat === 'number' && typeof lng === 'number' ? 14 : 12,
+      zoom: initialZoom,
       scrollWheelZoom: mode !== 'view',
     });
 
@@ -170,11 +345,26 @@ export function CivicLeafletMap({
     mapRef.current = map;
     layerGroupRef.current = group;
 
+    const timer = window.setTimeout(() => {
+      map.invalidateSize();
+    }, 80);
+
+    let resizeObserver: ResizeObserver | null = null;
+    if (typeof ResizeObserver !== 'undefined') {
+      resizeObserver = new ResizeObserver(() => {
+        map.invalidateSize();
+      });
+      resizeObserver.observe(containerRef.current);
+    }
+
     return () => {
+      window.clearTimeout(timer);
+      resizeObserver?.disconnect();
       if (heatLayerRef.current) {
         map.removeLayer(heatLayerRef.current);
         heatLayerRef.current = null;
       }
+      areaMarkersRef.current.clear();
       map.remove();
       mapRef.current = null;
       layerGroupRef.current = null;
@@ -197,11 +387,26 @@ export function CivicLeafletMap({
     };
   }, [mode, onSelectCoords]);
 
-  // Focus coordinates handler (for clicking a Hotspot row)
+  // Focus coordinates handler (Hotspots row or Ranked Area row)
   useEffect(() => {
     const map = mapRef.current;
     if (!map || !focusCoords) return;
+    map.invalidateSize();
     map.setView([focusCoords.lat, focusCoords.lng], focusCoords.zoom ?? 14, { animate: true });
+    let popupTimer: number | undefined;
+    if (focusCoords.areaKey) {
+      const marker = areaMarkersRef.current.get(focusCoords.areaKey);
+      if (marker) {
+        popupTimer = window.setTimeout(() => {
+          marker.openPopup();
+        }, 120);
+      }
+    }
+    return () => {
+      if (popupTimer !== undefined) {
+        window.clearTimeout(popupTimer);
+      }
+    };
   }, [focusCoords]);
 
   // Sync markers and optional privacy-limited heat layer
@@ -211,6 +416,7 @@ export function CivicLeafletMap({
     if (!map || !group) return;
 
     group.clearLayers();
+    areaMarkersRef.current.clear();
 
     if (mode === 'picker' || mode === 'view') {
       if (heatLayerRef.current) {
@@ -230,6 +436,32 @@ export function CivicLeafletMap({
         }
         marker.addTo(group);
         map.setView([lat, lng], Math.max(map.getZoom(), 14));
+      }
+      return;
+    }
+
+    if (mode === 'areas') {
+      if (heatLayerRef.current) {
+        map.removeLayer(heatLayerRef.current);
+        heatLayerRef.current = null;
+      }
+      const bounds: Array<[number, number]> = [];
+      for (const area of areas) {
+        if (typeof area.lat !== 'number' || typeof area.lng !== 'number') continue;
+        bounds.push([area.lat, area.lng]);
+        const marker = L.marker([area.lat, area.lng], {
+          icon: createAreaPieIcon(area, selectedCategory),
+        })
+          .bindPopup(buildAreaPopupHtml(area, lang), { maxWidth: 290 })
+          .addTo(group);
+        areaMarkersRef.current.set(area.areaKey, marker);
+      }
+
+      map.invalidateSize();
+      if (bounds.length === 0) {
+        map.setView(BHOPAL_CENTER, BHOPAL_ZOOM);
+      } else if (!focusCoordsRef.current) {
+        map.fitBounds(bounds, { padding: [42, 42], maxZoom: 14 });
       }
       return;
     }
@@ -292,11 +524,11 @@ export function CivicLeafletMap({
         heatLayerRef.current = null;
       }
 
-      if (bounds.length > 0 && !focusCoords) {
+      if (bounds.length > 0 && !focusCoordsRef.current) {
         map.fitBounds(bounds, { padding: [36, 36], maxZoom: 14 });
       }
     }
-  }, [mode, lat, lng, pins, showHeatLayer, focusCoords, lang, onSelectCoords]);
+  }, [mode, lat, lng, pins, areas, selectedCategory, showHeatLayer, lang, onSelectCoords]);
 
   const handleLocateMe = () => {
     setGeoError(null);

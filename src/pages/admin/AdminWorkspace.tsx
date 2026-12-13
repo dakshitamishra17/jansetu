@@ -40,6 +40,7 @@ import {
   COMPLAINT_STATUSES,
   DEPARTMENT_LABELS,
   PRIORITY_LABELS,
+  getCategoryVisual,
   labelFor,
   statusBadgeClass,
 } from '../../constants/civic';
@@ -49,6 +50,8 @@ import type {
   AdminAnalyticsResponse,
   AdminAuditEvent,
   AdminDuplicatePeer,
+  AdminMapAreasResponse,
+  CivicAreaSummary,
   ComplaintRecord,
   ComplaintStatus,
   Language,
@@ -142,6 +145,20 @@ export function AdminWorkspace({ onNavigate, initialTab, superAdminOnly = false 
   const [analytics, setAnalytics] = useState<AdminAnalyticsResponse | null>(null);
   const [analyticsLoading, setAnalyticsLoading] = useState(false);
   const [analyticsError, setAnalyticsError] = useState<string | null>(null);
+
+  // Area-wise Complaints Map (inside Analytics tab)
+  const [areaMapData, setAreaMapData] = useState<AdminMapAreasResponse | null>(null);
+  const [areaMapLoading, setAreaMapLoading] = useState(false);
+  const [areaMapError, setAreaMapError] = useState<string | null>(null);
+  const [areaFilterCategory, setAreaFilterCategory] = useState<string>('All');
+  const [areaFilterStatus, setAreaFilterStatus] = useState<string>('All');
+  const [areaFocusCoords, setAreaFocusCoords] = useState<{
+    lat: number;
+    lng: number;
+    zoom?: number;
+    areaKey?: string;
+    seq?: number;
+  } | null>(null);
 
   const loadQueue = useCallback(async () => {
     if (!isStaff) return;
@@ -285,6 +302,30 @@ export function AdminWorkspace({ onNavigate, initialTab, superAdminOnly = false 
     }
   }, [isStaff, apiBase, authFetch]);
 
+  const loadAreaMap = useCallback(async () => {
+    if (!isStaff) return;
+    setAreaMapLoading(true);
+    setAreaMapError(null);
+    try {
+      const params = new URLSearchParams();
+      if (areaFilterCategory && areaFilterCategory !== 'All') {
+        params.set('category', areaFilterCategory);
+      }
+      if (areaFilterStatus && areaFilterStatus !== 'All') {
+        params.set('status', areaFilterStatus);
+      }
+      const qs = params.toString();
+      const res = await authFetch(`${apiBase}/map-areas${qs ? `?${qs}` : ''}`);
+      const data = await res.json();
+      if (!res.ok) throw new Error(data.error || 'Failed to load area-wise complaint map.');
+      setAreaMapData(data);
+    } catch (err) {
+      setAreaMapError(err instanceof Error ? err.message : 'Unable to load area-wise complaint map.');
+    } finally {
+      setAreaMapLoading(false);
+    }
+  }, [isStaff, apiBase, authFetch, areaFilterCategory, areaFilterStatus]);
+
   useEffect(() => {
     if (showOfficerOverview && tab === 'overview') {
       loadOverview();
@@ -308,6 +349,12 @@ export function AdminWorkspace({ onNavigate, initialTab, superAdminOnly = false 
       loadAnalytics();
     }
   }, [isStaff, tab, loadAnalytics]);
+
+  useEffect(() => {
+    if (isStaff && tab === 'analytics') {
+      loadAreaMap();
+    }
+  }, [isStaff, tab, loadAreaMap]);
 
   const handleAdminUpdate = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -1832,7 +1879,10 @@ export function AdminWorkspace({ onNavigate, initialTab, superAdminOnly = false 
               </div>
               <button
                 type="button"
-                onClick={loadAnalytics}
+                onClick={() => {
+                  loadAnalytics();
+                  loadAreaMap();
+                }}
                 className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-lg bg-surface-container-lowest border border-outline-variant text-xs font-semibold text-primary hover:bg-surface-container cursor-pointer"
               >
                 <RefreshCw className="w-3.5 h-3.5" />
@@ -1954,6 +2004,273 @@ export function AdminWorkspace({ onNavigate, initialTab, superAdminOnly = false 
                 </div>
               </div>
             )}
+
+            {/* Area-wise Complaints Map */}
+            {(() => {
+              const am = t.areaMap;
+              const areas: CivicAreaSummary[] = areaMapData?.areas || [];
+              const visibleCategories: string[] = isOfficer
+                ? areaMapData?.availableCategories || []
+                : Array.from(
+                    new Set([...CIVIC_CATEGORIES, ...(areaMapData?.availableCategories || [])])
+                  );
+
+              return (
+                <section
+                  aria-label={am.title}
+                  className="bg-surface-container-lowest rounded-lg border border-outline-variant/60 p-5 space-y-4"
+                >
+                  <div className="flex flex-wrap items-start justify-between gap-3">
+                    <div>
+                      <h2 className="font-display text-lg font-bold text-primary flex items-center gap-2">
+                        <MapPin className="w-4 h-4 shrink-0" />
+                        <span>{am.title}</span>
+                      </h2>
+                      <p className="text-xs text-on-surface-variant mt-0.5">
+                        {isOfficer ? am.subtitleDept : am.subtitleAll}
+                      </p>
+                    </div>
+
+                    <div className="flex items-center gap-2">
+                      <label htmlFor="area-map-status-filter" className="text-xs font-semibold text-on-surface-variant">
+                        {am.statusFilterLabel}:
+                      </label>
+                      <select
+                        id="area-map-status-filter"
+                        value={areaFilterStatus}
+                        onChange={(e) => {
+                          setAreaFocusCoords(null);
+                          setAreaFilterStatus(e.target.value);
+                        }}
+                        className="px-2.5 py-1.5 rounded-md bg-surface-container-low border border-outline-variant text-xs font-medium text-on-surface focus:outline-none focus:border-primary"
+                      >
+                        <option value="All">{am.allStatuses}</option>
+                        {COMPLAINT_STATUSES.map((st) => (
+                          <option key={st} value={st}>
+                            {STATUS_LABELS[st]?.[lang] ?? st}
+                          </option>
+                        ))}
+                      </select>
+                    </div>
+                  </div>
+
+                  {/* Category Filter Chips (Officer scoped to department categories) */}
+                  <div className="flex flex-wrap items-center gap-2">
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setAreaFocusCoords(null);
+                        setAreaFilterCategory('All');
+                      }}
+                      className={`inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-md border text-xs font-semibold transition-colors cursor-pointer ${
+                        areaFilterCategory === 'All'
+                          ? 'bg-primary text-on-primary border-primary'
+                          : 'bg-surface-container-low text-on-surface border-outline-variant/70 hover:bg-surface-container'
+                      }`}
+                    >
+                      <span>{am.allCategories}</span>
+                    </button>
+
+                    {visibleCategories.map((cat) => {
+                      const visual = getCategoryVisual(cat);
+                      const Icon = visual.icon;
+                      const active = areaFilterCategory === cat;
+                      return (
+                        <button
+                          key={cat}
+                          type="button"
+                          onClick={() => {
+                            setAreaFocusCoords(null);
+                            setAreaFilterCategory((prev) => (prev === cat ? 'All' : cat));
+                          }}
+                          style={
+                            active
+                              ? { backgroundColor: visual.color, borderColor: visual.color, color: '#ffffff' }
+                              : { borderColor: `${visual.color}55` }
+                          }
+                          className={`inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-md border text-xs font-semibold transition-colors cursor-pointer ${
+                            active
+                              ? 'shadow-xs'
+                              : 'bg-surface-container-low text-on-surface hover:bg-surface-container'
+                          }`}
+                        >
+                          <span
+                            className="w-2.5 h-2.5 rounded-xs shrink-0"
+                            style={{ backgroundColor: active ? '#ffffff' : visual.color }}
+                          />
+                          <Icon
+                            className="w-3.5 h-3.5 shrink-0"
+                            style={{ color: active ? '#ffffff' : visual.color }}
+                          />
+                          <span>{labelFor(CATEGORY_LABELS, cat, lang)}</span>
+                        </button>
+                      );
+                    })}
+                  </div>
+
+                  {/* Error Banner */}
+                  {areaMapError && (
+                    <div className="p-3 rounded-lg bg-error-container/40 border border-error/30 flex flex-wrap items-center justify-between gap-3 text-xs text-on-error-container">
+                      <div className="flex items-center gap-2">
+                        <AlertCircle className="w-4 h-4 shrink-0" />
+                        <span>{areaMapError}</span>
+                      </div>
+                      <button
+                        type="button"
+                        onClick={loadAreaMap}
+                        className="px-3 py-1 rounded-md bg-error text-on-error font-semibold cursor-pointer"
+                      >
+                        {am.retryBtn}
+                      </button>
+                    </div>
+                  )}
+
+                  {/* Map + Ranked Areas List (Map first on mobile, side-by-side on desktop) */}
+                  <div className="grid grid-cols-1 lg:grid-cols-12 gap-5 items-start">
+                    <div className="order-1 lg:col-span-8 space-y-3">
+                      <div className="relative">
+                        <CivicLeafletMap
+                          mode="areas"
+                          areas={areas}
+                          selectedCategory={areaFilterCategory}
+                          focusCoords={areaFocusCoords}
+                          lang={lang}
+                          heightClass="h-[360px] sm:h-[420px]"
+                        />
+                        {areaMapLoading && (
+                          <div className="absolute inset-0 z-10 flex items-center justify-center rounded-lg bg-surface/75 backdrop-blur-[1px]">
+                            <div className="inline-flex items-center gap-2 px-4 py-2 rounded-lg bg-surface-container-lowest border border-outline-variant text-xs font-semibold text-primary shadow-sm">
+                              <Loader2 className="w-4 h-4 animate-spin" />
+                              <span>{am.loadingText}</span>
+                            </div>
+                          </div>
+                        )}
+                      </div>
+
+                      {!areaMapLoading && !areaMapError && areas.length === 0 && (
+                        <div className="p-3 rounded-lg bg-surface-container-low border border-outline-variant/50 text-xs text-on-surface-variant flex items-start gap-2">
+                          <MapPin className="w-4 h-4 text-primary shrink-0 mt-0.5" />
+                          <div>
+                            <div className="font-semibold text-on-surface">{am.emptyTitle}</div>
+                            <div>{am.emptyBody}</div>
+                          </div>
+                        </div>
+                      )}
+
+                      {/* Category Legend */}
+                      {visibleCategories.length > 0 && (
+                        <div className="p-3 rounded-lg bg-surface-container-low border border-outline-variant/50">
+                          <div className="text-[11px] font-bold uppercase tracking-wider text-outline mb-2">
+                            {am.legendTitle}
+                          </div>
+                          <div className="flex flex-wrap gap-x-4 gap-y-2">
+                            {visibleCategories.map((cat) => {
+                              const visual = getCategoryVisual(cat);
+                              const Icon = visual.icon;
+                              return (
+                                <div key={cat} className="inline-flex items-center gap-1.5 text-xs text-on-surface">
+                                  <span
+                                    className="w-3 h-3 rounded-xs shrink-0 border border-white shadow-2xs"
+                                    style={{ backgroundColor: visual.color }}
+                                  />
+                                  <Icon className="w-3.5 h-3.5 shrink-0" style={{ color: visual.color }} />
+                                  <span>{labelFor(CATEGORY_LABELS, cat, lang)}</span>
+                                </div>
+                              );
+                            })}
+                          </div>
+                        </div>
+                      )}
+                    </div>
+
+                    {/* Ranked Area List */}
+                    <div className="order-2 lg:col-span-4 rounded-lg border border-outline-variant/60 bg-surface-container-low overflow-hidden">
+                      <div className="px-4 py-3 border-b border-outline-variant/50 bg-surface-container flex items-center justify-between gap-2">
+                        <div>
+                          <h3 className="font-display text-sm font-bold text-primary">
+                            {am.rankedListTitle}
+                          </h3>
+                          <p className="text-[11px] text-on-surface-variant">{am.rankedListSubtitle}</p>
+                        </div>
+                        <span className="text-xs font-bold text-primary tabular-nums">
+                          {areas.length} {am.areasCountSuffix}
+                        </span>
+                      </div>
+
+                      {areaMapLoading && !areaMapData ? (
+                        <div className="p-6 flex items-center justify-center gap-2 text-xs text-on-surface-variant">
+                          <Loader2 className="w-4 h-4 animate-spin text-primary" />
+                          <span>{am.loadingText}</span>
+                        </div>
+                      ) : areas.length === 0 ? (
+                        <div className="p-6 text-center text-xs text-on-surface-variant space-y-1">
+                          <p className="font-semibold text-on-surface">{am.emptyTitle}</p>
+                          <p>{am.emptyBody}</p>
+                        </div>
+                      ) : (
+                        <div className="divide-y divide-outline-variant/40 max-h-[450px] overflow-y-auto">
+                          {areas.map((area, idx) => {
+                            const isSelected = areaFocusCoords?.areaKey === area.areaKey;
+                            return (
+                              <button
+                                key={area.areaKey}
+                                type="button"
+                                onClick={() =>
+                                  setAreaFocusCoords({
+                                    lat: area.lat,
+                                    lng: area.lng,
+                                    zoom: 14,
+                                    areaKey: area.areaKey,
+                                    seq: Date.now(),
+                                  })
+                                }
+                                className={`w-full text-left px-4 py-3 transition-colors cursor-pointer space-y-1.5 ${
+                                  isSelected
+                                    ? 'bg-primary/10 border-l-4 border-l-primary'
+                                    : 'hover:bg-surface-container'
+                                }`}
+                              >
+                                <div className="flex items-start justify-between gap-2">
+                                  <div className="min-w-0">
+                                    <div className="text-xs font-bold text-primary truncate">
+                                      #{idx + 1} · {area.area}
+                                    </div>
+                                    <div className="text-[11px] text-on-surface-variant tabular-nums">
+                                      {area.lat.toFixed(3)}, {area.lng.toFixed(3)}
+                                    </div>
+                                  </div>
+                                  <span className="shrink-0 px-2 py-0.5 rounded bg-primary/10 text-primary text-xs font-bold tabular-nums">
+                                    {area.openCount} {am.openLabel}
+                                  </span>
+                                </div>
+
+                                <div className="flex flex-wrap items-center gap-3 text-[11px] tabular-nums">
+                                  <span
+                                    className={
+                                      area.overdueCount > 0
+                                        ? 'font-semibold text-error'
+                                        : 'text-on-surface-variant'
+                                    }
+                                  >
+                                    {am.overdueLabel}: {area.overdueCount}
+                                  </span>
+                                  <span className="text-on-surface-variant">
+                                    {am.resolvedLabel}: {area.resolvedCount}
+                                  </span>
+                                  <span className="text-outline">
+                                    {am.totalLabel}: {area.totalCount}
+                                  </span>
+                                </div>
+                              </button>
+                            );
+                          })}
+                        </div>
+                      )}
+                    </div>
+                  </div>
+                </section>
+              );
+            })()}
           </div>
         )}
 
