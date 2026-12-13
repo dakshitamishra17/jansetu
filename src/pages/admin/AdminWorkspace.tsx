@@ -2,14 +2,18 @@ import React, { useCallback, useEffect, useState } from 'react';
 import {
   AlertCircle,
   AlertTriangle,
+  ArrowRight,
   BarChart3,
+  Calendar,
   CheckCircle2,
   ClipboardList,
   Clock,
   FileText,
+  FolderOpen,
   GitMerge,
   History,
   Landmark,
+  LayoutGrid,
   Loader2,
   Lock,
   LogOut,
@@ -18,6 +22,7 @@ import {
   Save,
   ShieldCheck,
   ThumbsUp,
+  Timer,
   User,
   Users,
 } from 'lucide-react';
@@ -46,11 +51,15 @@ import type {
   AdminDuplicatePeer,
   ComplaintRecord,
   ComplaintStatus,
+  Language,
+  OfficerOverviewResponse,
 } from '../../types';
+
+type WorkspaceTab = 'overview' | 'queue' | 'analytics' | 'officers';
 
 interface AdminWorkspaceProps {
   onNavigate: (path: string) => void;
-  initialTab?: 'queue' | 'analytics' | 'officers';
+  initialTab?: WorkspaceTab;
   superAdminOnly?: boolean;
 }
 
@@ -61,15 +70,24 @@ export function AdminWorkspace({ onNavigate, initialTab, superAdminOnly = false 
   const isSuperAdmin = user?.role === 'super_admin';
   const isOfficer = user?.role === 'officer';
   const isStaff = isSuperAdmin || isOfficer;
+  const showOfficerOverview = isOfficer && !superAdminOnly;
   const apiBase = isOfficer ? '/api/officer' : '/api/admin';
 
-  const [tab, setTab] = useState<'queue' | 'analytics' | 'officers'>(initialTab || 'queue');
+  const [tab, setTab] = useState<WorkspaceTab>(() => {
+    if (showOfficerOverview) return initialTab || 'overview';
+    if (initialTab && initialTab !== 'overview') return initialTab;
+    return 'queue';
+  });
 
   useEffect(() => {
-    if (initialTab) {
+    if (showOfficerOverview) {
+      setTab(initialTab || 'overview');
+    } else if (initialTab && initialTab !== 'overview') {
       setTab(initialTab);
+    } else if (!showOfficerOverview) {
+      setTab((prev) => (prev === 'overview' ? 'queue' : prev));
     }
-  }, [initialTab]);
+  }, [initialTab, showOfficerOverview]);
 
   // Queue filters
   const [filterCategory, setFilterCategory] = useState<string>('All');
@@ -114,6 +132,11 @@ export function AdminWorkspace({ onNavigate, initialTab, superAdminOnly = false 
   const [saving, setSaving] = useState(false);
   const [saveError, setSaveError] = useState<string | null>(null);
   const [saveSuccess, setSaveSuccess] = useState<string | null>(null);
+
+  // Officer Overview
+  const [overview, setOverview] = useState<OfficerOverviewResponse | null>(null);
+  const [overviewLoading, setOverviewLoading] = useState(false);
+  const [overviewError, setOverviewError] = useState<string | null>(null);
 
   // Analytics
   const [analytics, setAnalytics] = useState<AdminAnalyticsResponse | null>(null);
@@ -230,6 +253,22 @@ export function AdminWorkspace({ onNavigate, initialTab, superAdminOnly = false 
     }
   };
 
+  const loadOverview = useCallback(async () => {
+    if (!showOfficerOverview) return;
+    setOverviewLoading(true);
+    setOverviewError(null);
+    try {
+      const res = await authFetch('/api/officer/overview');
+      const data = await res.json();
+      if (!res.ok) throw new Error(data.error || 'Failed to load department overview.');
+      setOverview(data);
+    } catch (err) {
+      setOverviewError(err instanceof Error ? err.message : 'Unable to load department overview.');
+    } finally {
+      setOverviewLoading(false);
+    }
+  }, [showOfficerOverview, authFetch]);
+
   const loadAnalytics = useCallback(async () => {
     if (!isStaff) return;
     setAnalyticsLoading(true);
@@ -245,6 +284,12 @@ export function AdminWorkspace({ onNavigate, initialTab, superAdminOnly = false 
       setAnalyticsLoading(false);
     }
   }, [isStaff, apiBase, authFetch]);
+
+  useEffect(() => {
+    if (showOfficerOverview && tab === 'overview') {
+      loadOverview();
+    }
+  }, [showOfficerOverview, tab, loadOverview]);
 
   useEffect(() => {
     if (isStaff && tab === 'queue') {
@@ -388,9 +433,12 @@ export function AdminWorkspace({ onNavigate, initialTab, superAdminOnly = false 
     ? [detailComplaint.status, ...(ALLOWED_TRANSITIONS[detailComplaint.status] || [])]
     : [];
 
+  const dateLocale =
+    lang === 'hi' ? 'hi-IN' : lang === 'mr' ? 'mr-IN' : lang === 'kn' ? 'kn-IN' : 'en-IN';
+
   const formatDate = (iso: string) => {
     try {
-      return new Date(iso).toLocaleString(lang === 'hi' ? 'hi-IN' : 'en-IN', {
+      return new Date(iso).toLocaleString(dateLocale, {
         month: 'short',
         day: 'numeric',
         year: 'numeric',
@@ -399,6 +447,42 @@ export function AdminWorkspace({ onNavigate, initialTab, superAdminOnly = false 
       });
     } catch {
       return iso;
+    }
+  };
+
+  const formatTodayDate = (iso?: string) => {
+    try {
+      return new Date(iso || Date.now()).toLocaleDateString(dateLocale, {
+        weekday: 'long',
+        month: 'long',
+        day: 'numeric',
+        year: 'numeric',
+      });
+    } catch {
+      return new Date().toLocaleDateString('en-IN');
+    }
+  };
+
+  const openComplaintInQueue = (complaintId: string) => {
+    setFilterCategory('All');
+    setFilterPriority('All');
+    setFilterStatus('All');
+    setFilterOverdueOnly(false);
+    setSelectedId(complaintId);
+    setTab('queue');
+  };
+
+  const priorityBadgeStyle = (priority: string) => {
+    switch (priority) {
+      case 'Urgent':
+        return 'bg-error text-white border-error';
+      case 'High':
+        return 'bg-error-container text-on-error-container border-error/40';
+      case 'Medium':
+        return 'bg-tertiary-fixed/70 text-on-tertiary-fixed-variant border-outline-variant';
+      case 'Low':
+      default:
+        return 'bg-surface-container-high text-on-surface-variant border-outline-variant/60';
     }
   };
 
@@ -412,7 +496,7 @@ export function AdminWorkspace({ onNavigate, initialTab, superAdminOnly = false 
             : 'bg-primary text-on-primary border-primary-container'
         }`}
       >
-        <div className="max-w-[1440px] mx-auto px-4 sm:px-6 h-16 flex items-center justify-between gap-4">
+        <div className="max-w-[1440px] mx-auto px-4 sm:px-6 min-h-16 py-2 flex flex-wrap items-center justify-between gap-3">
           <div className="flex items-center gap-3 min-w-0">
             <span
               className={`w-9 h-9 rounded-lg text-tertiary-fixed flex items-center justify-center border shrink-0 ${
@@ -446,8 +530,22 @@ export function AdminWorkspace({ onNavigate, initialTab, superAdminOnly = false 
             </div>
           </div>
 
-          <div className="flex items-center gap-2 sm:gap-3 shrink-0">
-            <div className="inline-flex rounded-lg bg-black/20 p-0.5 border border-white/15 text-xs font-semibold">
+          <div className="flex flex-wrap items-center gap-2 sm:gap-3 shrink-0">
+            <div className="inline-flex flex-wrap rounded-lg bg-black/20 p-0.5 border border-white/15 text-xs font-semibold">
+              {showOfficerOverview && (
+                <button
+                  type="button"
+                  onClick={() => setTab('overview')}
+                  className={`inline-flex items-center gap-1.5 px-2.5 sm:px-3 py-1.5 rounded-md cursor-pointer ${
+                    tab === 'overview'
+                      ? 'bg-tertiary-fixed text-on-tertiary-fixed-variant'
+                      : 'text-primary-fixed hover:text-white'
+                  }`}
+                >
+                  <LayoutGrid className="w-3.5 h-3.5" />
+                  <span>{t.officerOverview.tabOverview}</span>
+                </button>
+              )}
               <button
                 type="button"
                 onClick={() => {
@@ -463,7 +561,7 @@ export function AdminWorkspace({ onNavigate, initialTab, superAdminOnly = false 
                 }`}
               >
                 <ClipboardList className="w-3.5 h-3.5" />
-                <span>{lang === 'hi' ? 'शिकायत कतार' : 'Incoming Queue'}</span>
+                <span>{showOfficerOverview ? t.officerOverview.tabQueue : lang === 'hi' ? 'शिकायत कतार' : 'Incoming Queue'}</span>
               </button>
               <button
                 type="button"
@@ -480,7 +578,7 @@ export function AdminWorkspace({ onNavigate, initialTab, superAdminOnly = false 
                 }`}
               >
                 <BarChart3 className="w-3.5 h-3.5" />
-                <span className="hidden sm:inline">{lang === 'hi' ? 'विश्लेषिकी' : 'Analytics'}</span>
+                <span className="hidden sm:inline">{showOfficerOverview ? t.officerOverview.tabAnalytics : lang === 'hi' ? 'विश्लेषिकी' : 'Analytics'}</span>
               </button>
               {isSuperAdmin && (
                 <button
@@ -520,6 +618,401 @@ export function AdminWorkspace({ onNavigate, initialTab, superAdminOnly = false 
       </header>
 
       <main className="flex-1 max-w-[1440px] w-full mx-auto px-4 sm:px-6 py-6">
+        {/* OFFICER OVERVIEW HOME SCREEN (Officer Role Only) */}
+        {tab === 'overview' && showOfficerOverview && (
+          <div className="space-y-6">
+            {/* Greeting + Department + Today's Date */}
+            <section className="bg-surface-container-low p-5 sm:p-6 rounded-lg border border-outline-variant/50 flex flex-col lg:flex-row lg:items-center justify-between gap-4">
+              <div className="space-y-1.5">
+                <div className="flex flex-wrap items-center gap-2.5">
+                  <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded text-xs font-semibold bg-[#15261f] text-tertiary-fixed">
+                    <ShieldCheck className="w-3.5 h-3.5" />
+                    <span>
+                      {labelFor(
+                        DEPARTMENT_LABELS,
+                        overview?.department || user.department,
+                        lang
+                      )}
+                    </span>
+                  </span>
+                  <span className="inline-flex items-center gap-1.5 text-xs font-medium text-on-surface-variant">
+                    <Calendar className="w-3.5 h-3.5 text-primary" />
+                    <span>
+                      {t.officerOverview.todayLabel}: {formatTodayDate(overview?.todayIso)}
+                    </span>
+                  </span>
+                </div>
+                <h1 className="font-display text-2xl sm:text-3xl font-bold tracking-tight text-primary">
+                  {t.officerOverview.greeting}, {user.name}
+                </h1>
+              </div>
+
+              <div className="flex flex-wrap items-center gap-2.5 shrink-0">
+                <button
+                  type="button"
+                  onClick={loadOverview}
+                  disabled={overviewLoading}
+                  className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-lg bg-surface-container-lowest border border-outline-variant text-xs font-semibold text-primary hover:bg-surface-container cursor-pointer disabled:opacity-60"
+                >
+                  <RefreshCw className={`w-3.5 h-3.5 ${overviewLoading ? 'animate-spin' : ''}`} />
+                  <span>{t.officerOverview.refreshBtn}</span>
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setTab('queue')}
+                  className="inline-flex items-center gap-1.5 px-4 py-2 rounded-lg bg-[#15261f] text-white text-xs font-semibold hover:bg-[#1e3227] cursor-pointer"
+                >
+                  <ClipboardList className="w-3.5 h-3.5" />
+                  <span>{t.officerOverview.openQueueBtn}</span>
+                </button>
+              </div>
+            </section>
+
+            {overviewError && (
+              <div className="bg-error-container/40 border border-error/30 rounded-lg p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+                <div className="flex items-start gap-3 text-on-error-container">
+                  <AlertCircle className="w-5 h-5 text-error shrink-0 mt-0.5" />
+                  <div>
+                    <h2 className="font-display text-sm font-bold">{t.officerOverview.errorTitle}</h2>
+                    <p className="text-xs mt-0.5">{overviewError}</p>
+                  </div>
+                </div>
+                <button
+                  type="button"
+                  onClick={loadOverview}
+                  className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-lg bg-surface-container-lowest border border-outline-variant text-xs font-semibold text-primary hover:bg-surface-container cursor-pointer shrink-0"
+                >
+                  <RefreshCw className="w-3.5 h-3.5" />
+                  <span>{t.officerOverview.retryBtn}</span>
+                </button>
+              </div>
+            )}
+
+            {overviewLoading && !overview ? (
+              <div className="space-y-6 animate-pulse" aria-label={t.officerOverview.loadingText}>
+                <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-4">
+                  {[0, 1, 2, 3].map((idx) => (
+                    <div
+                      key={idx}
+                      className="h-32 rounded-lg bg-surface-container-low border border-outline-variant/40"
+                    />
+                  ))}
+                </div>
+                <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
+                  <div className="lg:col-span-5 h-72 rounded-lg bg-surface-container-low border border-outline-variant/40" />
+                  <div className="lg:col-span-7 h-72 rounded-lg bg-surface-container-low border border-outline-variant/40" />
+                </div>
+                <div className="h-64 rounded-lg bg-surface-container-low border border-outline-variant/40" />
+                <p className="text-center text-sm text-on-surface-variant flex items-center justify-center gap-2">
+                  <Loader2 className="w-4 h-4 animate-spin text-primary" />
+                  <span>{t.officerOverview.loadingText}</span>
+                </p>
+              </div>
+            ) : overview ? (
+              <>
+                {/* 4 Summary Cards */}
+                <section className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-4">
+                  <div className="bg-surface-container-lowest p-5 rounded-lg border border-outline-variant/60 space-y-2">
+                    <div className="flex items-center justify-between gap-2">
+                      <span className="text-[11px] font-semibold uppercase tracking-wider text-outline">
+                        {t.officerOverview.cardAssignedTitle}
+                      </span>
+                      <ClipboardList className="w-4 h-4 text-primary shrink-0" />
+                    </div>
+                    <div className="flex items-baseline gap-2">
+                      <span className="font-display text-3xl font-bold text-primary tabular-nums">
+                        {overview.summary.assignedToMeCount}
+                      </span>
+                      <span className="text-lg font-semibold text-on-surface-variant tabular-nums">
+                        / {overview.summary.openCount}
+                      </span>
+                    </div>
+                    <p className="text-xs text-on-surface-variant tabular-nums">
+                      {overview.summary.assignedToMeCount} · {overview.summary.openCount}{' '}
+                      {t.officerOverview.cardAssignedSub}
+                    </p>
+                  </div>
+
+                  <div
+                    className={`p-5 rounded-lg border space-y-2 ${
+                      overview.summary.overdueCount > 0
+                        ? 'bg-error-container/25 border-error/40'
+                        : 'bg-surface-container-lowest border-outline-variant/60'
+                    }`}
+                  >
+                    <div className="flex items-center justify-between gap-2">
+                      <span className="text-[11px] font-semibold uppercase tracking-wider text-outline">
+                        {t.officerOverview.cardOverdueTitle}
+                      </span>
+                      <AlertTriangle
+                        className={`w-4 h-4 shrink-0 ${
+                          overview.summary.overdueCount > 0 ? 'text-error' : 'text-primary'
+                        }`}
+                      />
+                    </div>
+                    <div
+                      className={`font-display text-3xl font-bold tabular-nums ${
+                        overview.summary.overdueCount > 0 ? 'text-error' : 'text-primary'
+                      }`}
+                    >
+                      {overview.summary.overdueCount}
+                    </div>
+                    <p className="text-xs text-on-surface-variant">
+                      {t.officerOverview.cardOverdueSub}
+                    </p>
+                  </div>
+
+                  <div className="bg-surface-container-lowest p-5 rounded-lg border border-outline-variant/60 space-y-2">
+                    <div className="flex items-center justify-between gap-2">
+                      <span className="text-[11px] font-semibold uppercase tracking-wider text-outline">
+                        {t.officerOverview.cardResolvedTodayTitle}
+                      </span>
+                      <CheckCircle2 className="w-4 h-4 text-primary shrink-0" />
+                    </div>
+                    <div className="font-display text-3xl font-bold text-primary tabular-nums">
+                      {overview.summary.resolvedTodayCount}
+                    </div>
+                    <p className="text-xs text-on-surface-variant">
+                      {t.officerOverview.cardResolvedTodaySub}
+                    </p>
+                  </div>
+
+                  <div className="bg-surface-container-lowest p-5 rounded-lg border border-outline-variant/60 space-y-2">
+                    <div className="flex items-center justify-between gap-2">
+                      <span className="text-[11px] font-semibold uppercase tracking-wider text-outline">
+                        {t.officerOverview.cardAvgTimeTitle}
+                      </span>
+                      <Timer className="w-4 h-4 text-secondary shrink-0" />
+                    </div>
+                    <div className="font-display text-3xl font-bold text-primary tabular-nums">
+                      {overview.summary.averageResolutionHours !== null
+                        ? `${overview.summary.averageResolutionHours} ${t.officerOverview.hoursUnit}`
+                        : '—'}
+                    </div>
+                    <p className="text-xs text-on-surface-variant">
+                      {overview.summary.averageResolutionHours !== null
+                        ? t.officerOverview.cardAvgTimeSub
+                        : t.officerOverview.noResolutionData}
+                    </p>
+                  </div>
+                </section>
+
+                {/* Complaints by Category (CSS Bars) + Priority Queue (Top 5) */}
+                <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+                  {/* Complaints by category */}
+                  <section className="lg:col-span-5 bg-surface-container-low rounded-lg border border-outline-variant/50 overflow-hidden">
+                    <div className="p-4 sm:p-5 border-b border-outline-variant/30 bg-surface-container">
+                      <h2 className="font-display text-base font-bold text-primary flex items-center gap-2">
+                        <BarChart3 className="w-4 h-4 text-primary" />
+                        <span>{t.officerOverview.categoryChartTitle}</span>
+                      </h2>
+                      <p className="text-xs text-on-surface-variant mt-0.5">
+                        {t.officerOverview.categoryChartSubtitle}
+                      </p>
+                    </div>
+
+                    {overview.byCategory.length === 0 ? (
+                      <div className="p-8 text-center space-y-2 bg-surface-container-lowest/40">
+                        <FolderOpen className="w-6 h-6 text-outline mx-auto" />
+                        <div className="font-display text-sm font-bold text-primary">
+                          {t.officerOverview.categoryEmptyTitle}
+                        </div>
+                        <p className="text-xs text-on-surface-variant">
+                          {t.officerOverview.categoryEmptyBody}
+                        </p>
+                      </div>
+                    ) : (
+                      <div className="p-4 sm:p-5 space-y-4 bg-surface-container-lowest">
+                        {(() => {
+                          const maxCount = Math.max(...overview.byCategory.map((b) => b.count), 1);
+                          return overview.byCategory.map((item) => {
+                            const widthPct = Math.max(6, Math.round((item.count / maxCount) * 100));
+                            return (
+                              <div key={item.category} className="space-y-1.5 text-xs">
+                                <div className="flex items-center justify-between gap-2">
+                                  <span className="font-semibold text-on-surface truncate">
+                                    {labelFor(CATEGORY_LABELS, item.category, lang)}
+                                  </span>
+                                  <span className="font-bold text-primary tabular-nums shrink-0">
+                                    {item.count} ({item.openCount} {t.officerOverview.openCountLabel})
+                                  </span>
+                                </div>
+                                <div className="w-full h-2.5 rounded-full bg-surface-container overflow-hidden">
+                                  <div
+                                    className="h-full bg-primary rounded-full transition-all duration-300"
+                                    style={{ width: `${widthPct}%` }}
+                                  />
+                                </div>
+                              </div>
+                            );
+                          });
+                        })()}
+                      </div>
+                    )}
+                  </section>
+
+                  {/* Priority Queue (Top 5 most urgent open complaints) */}
+                  <section className="lg:col-span-7 bg-surface-container-low rounded-lg border border-outline-variant/50 overflow-hidden">
+                    <div className="p-4 sm:p-5 border-b border-outline-variant/30 bg-surface-container flex items-center justify-between gap-3">
+                      <div>
+                        <h2 className="font-display text-base font-bold text-primary flex items-center gap-2">
+                          <AlertTriangle className="w-4 h-4 text-secondary" />
+                          <span>{t.officerOverview.priorityQueueTitle}</span>
+                        </h2>
+                        <p className="text-xs text-on-surface-variant mt-0.5">
+                          {t.officerOverview.priorityQueueSubtitle}
+                        </p>
+                      </div>
+                      <span className="px-2 py-0.5 rounded text-xs font-bold bg-primary/10 text-primary tabular-nums">
+                        {overview.priorityQueue.length}
+                      </span>
+                    </div>
+
+                    {overview.priorityQueue.length === 0 ? (
+                      <div className="p-8 text-center space-y-2 bg-surface-container-lowest/40">
+                        <CheckCircle2 className="w-6 h-6 text-primary mx-auto" />
+                        <div className="font-display text-sm font-bold text-primary">
+                          {t.officerOverview.priorityEmptyTitle}
+                        </div>
+                        <p className="text-xs text-on-surface-variant">
+                          {t.officerOverview.priorityEmptyBody}
+                        </p>
+                      </div>
+                    ) : (
+                      <div className="divide-y divide-outline-variant/30 bg-surface-container-lowest">
+                        {overview.priorityQueue.map((item) => (
+                          <div
+                            key={item.id}
+                            className={`p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3 ${
+                              item.isOverdue ? 'bg-error-container/15 border-l-4 border-l-error' : ''
+                            }`}
+                          >
+                            <div className="min-w-0 space-y-1">
+                              <div className="flex flex-wrap items-center gap-2 text-xs">
+                                <span className="font-mono font-bold text-primary">
+                                  #{item.referenceNo}
+                                </span>
+                                <span
+                                  className={`px-2 py-0.5 rounded border text-[10px] font-bold uppercase ${priorityBadgeStyle(
+                                    item.priority
+                                  )}`}
+                                >
+                                  {labelFor(PRIORITY_LABELS, item.priority, lang)}
+                                </span>
+                                {item.isOverdue && (
+                                  <span className="px-1.5 py-0.5 rounded bg-error text-white text-[10px] font-bold">
+                                    {t.officerOverview.overdueBadge}
+                                  </span>
+                                )}
+                                <span className="text-[11px] text-outline">
+                                  {STATUS_LABELS[item.status]?.[lang] ?? item.status}
+                                </span>
+                              </div>
+                              <div className="font-display font-bold text-sm text-primary line-clamp-1">
+                                {item.title}
+                              </div>
+                              <div className="flex items-center gap-1.5 text-xs text-on-surface-variant">
+                                <MapPin className="w-3.5 h-3.5 text-outline shrink-0" />
+                                <span className="truncate">{item.generalArea}</span>
+                              </div>
+                            </div>
+
+                            <button
+                              type="button"
+                              onClick={() => openComplaintInQueue(item.id)}
+                              className="inline-flex items-center justify-center gap-1.5 px-3.5 py-2 rounded-lg bg-primary text-on-primary text-xs font-semibold hover:bg-primary-container cursor-pointer shrink-0"
+                            >
+                              <span>{t.officerOverview.openBtn}</span>
+                              <ArrowRight className="w-3.5 h-3.5" />
+                            </button>
+                          </div>
+                        ))}
+                      </div>
+                    )}
+                  </section>
+                </div>
+
+                {/* Recent Activity (Latest 8 events from complaint_events for this department) */}
+                <section className="bg-surface-container-low rounded-lg border border-outline-variant/50 overflow-hidden">
+                  <div className="p-4 sm:p-5 border-b border-outline-variant/30 bg-surface-container flex items-center justify-between gap-3">
+                    <div>
+                      <h2 className="font-display text-base font-bold text-primary flex items-center gap-2">
+                        <History className="w-4 h-4 text-primary" />
+                        <span>{t.officerOverview.recentActivityTitle}</span>
+                      </h2>
+                      <p className="text-xs text-on-surface-variant mt-0.5">
+                        {t.officerOverview.recentActivitySubtitle}
+                      </p>
+                    </div>
+                    <span className="px-2 py-0.5 rounded text-xs font-bold bg-primary/10 text-primary tabular-nums">
+                      {overview.recentActivity.length}
+                    </span>
+                  </div>
+
+                  {overview.recentActivity.length === 0 ? (
+                    <div className="p-8 text-center space-y-2 bg-surface-container-lowest/40">
+                      <History className="w-6 h-6 text-outline mx-auto" />
+                      <div className="font-display text-sm font-bold text-primary">
+                        {t.officerOverview.recentActivityEmptyTitle}
+                      </div>
+                      <p className="text-xs text-on-surface-variant">
+                        {t.officerOverview.recentActivityEmptyBody}
+                      </p>
+                    </div>
+                  ) : (
+                    <div className="divide-y divide-outline-variant/30 bg-surface-container-lowest">
+                      {overview.recentActivity.map((evt) => (
+                        <div
+                          key={evt.id}
+                          className="p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3 hover:bg-surface-container/35 transition-colors"
+                        >
+                          <div className="min-w-0 space-y-1">
+                            <div className="flex flex-wrap items-center gap-2 text-xs">
+                              <span className="font-mono font-bold text-primary">
+                                #{evt.referenceNo}
+                              </span>
+                              <span
+                                className={`px-2 py-0.5 rounded border text-[10px] font-semibold ${statusBadgeClass(
+                                  evt.status
+                                )}`}
+                              >
+                                {STATUS_LABELS[evt.status]?.[lang] ?? evt.status}
+                              </span>
+                              <span className="font-semibold text-on-surface">
+                                {evt.actorName || evt.actorRole}
+                              </span>
+                            </div>
+                            <div className="text-xs font-semibold text-primary truncate">
+                              {evt.complaintTitle}
+                            </div>
+                            <p className="text-xs text-on-surface-variant line-clamp-2">
+                              {evt.auditSummary || evt.publicNote}
+                            </p>
+                          </div>
+
+                          <div className="flex sm:flex-col items-center sm:items-end justify-between gap-2 shrink-0">
+                            <span className="text-[11px] text-outline tabular-nums">
+                              {formatDate(evt.createdAt)}
+                            </span>
+                            <button
+                              type="button"
+                              onClick={() => openComplaintInQueue(evt.complaintId)}
+                              className="inline-flex items-center gap-1 text-xs font-semibold text-primary hover:underline cursor-pointer"
+                            >
+                              <span>{t.officerOverview.openBtn}</span>
+                              <ArrowRight className="w-3 h-3" />
+                            </button>
+                          </div>
+                        </div>
+                      ))}
+                    </div>
+                  )}
+                </section>
+              </>
+            ) : null}
+          </div>
+        )}
+
         {/* TAB 1: INCOMING COMPLAINTS QUEUE */}
         {tab === 'queue' && (
           <div className="space-y-5">
@@ -1426,10 +1919,14 @@ export function AdminWorkspace({ onNavigate, initialTab, superAdminOnly = false 
                                 analytics.totalComplaints > 0
                                   ? Math.round((count / analytics.totalComplaints) * 100)
                                   : 0;
-                              const label =
-                                (panel.map as Record<string, { en: string; hi: string }>)[key]?.[
-                                  lang
-                                ] ?? key;
+                              const label = labelFor(
+                                panel.map as Record<
+                                  string,
+                                  Partial<Record<Language, string>> & { en: string }
+                                >,
+                                key,
+                                lang
+                              );
                               return (
                                 <div key={key} className="space-y-1 text-xs">
                                   <div className="flex items-center justify-between gap-2">

@@ -770,7 +770,7 @@ export function AuthPage({
               <div className="p-3.5 rounded-lg bg-surface-container-low border border-outline-variant/60 space-y-2.5 text-xs">
                 <div className="flex flex-wrap items-center justify-between gap-2">
                   <span className="font-semibold text-primary">
-                    {t.demoMode.badge}
+                    {t.demoMode.title}
                   </span>
                   <div className="flex items-center gap-2">
                     <button
@@ -795,7 +795,7 @@ export function AuthPage({
                     </button>
                   </div>
                 </div>
-                <p className="text-[11px] text-on-surface-variant">{t.demoMode.helperText}</p>
+                <p className="text-[11px] text-on-surface-variant">{t.demoMode.subtitle}</p>
                 <div className="font-mono text-[11px] text-outline">
                   citizen.demo@jansetu.prototype / CitizenDemo@2026
                 </div>

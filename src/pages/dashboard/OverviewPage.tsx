@@ -147,7 +147,7 @@ export function OverviewPage({
     <div className="space-y-6 text-on-surface">
       {!isOnline && (
         <div className="p-3.5 rounded-lg bg-secondary/10 border border-secondary/30 text-xs font-semibold text-secondary">
-          {t.offline.cachedNotice}
+          {t.offline.readOnlyHint}
         </div>
       )}
 
@@ -543,7 +543,7 @@ export function OverviewPage({
               <div>
                 <h3 className="font-display text-base font-bold text-primary flex items-center gap-2">
                   <BellRing className="w-4 h-4 text-secondary shrink-0" />
-                  <span>{t.reminders.sectionTitle}</span>
+                  <span>{t.reminders.panelTitle}</span>
                 </h3>
                 <p className="text-[11px] text-on-surface-variant mt-0.5">
                   {t.reminders.inAppOnlyNote}
@@ -564,10 +564,10 @@ export function OverviewPage({
                 {reminders.map((rem) => {
                   const stageBadge =
                     rem.stage === 'overdue'
-                      ? t.reminders.stageOverdue
+                      ? t.reminders.overdueBadge
                       : rem.stage === '1d'
-                      ? t.reminders.stage1d
-                      : t.reminders.stage3d;
+                      ? t.reminders.due1dBadge
+                      : t.reminders.due3dBadge;
                   const stageClass =
                     rem.stage === 'overdue'
                       ? 'bg-error text-white'
@@ -577,7 +577,7 @@ export function OverviewPage({
 
                   return (
                     <button
-                      key={rem.key}
+                      key={rem.id}
                       type="button"
                       onClick={() => onNavigate(rem.linkPath)}
                       className="w-full text-left p-3.5 hover:bg-surface-container/50 transition-colors cursor-pointer space-y-1.5"
@@ -595,9 +595,9 @@ export function OverviewPage({
                       </div>
                       <div className="text-[11px] text-on-surface-variant flex items-center justify-between gap-2">
                         <span className="truncate">{rem.deadlineLabel}</span>
-                        {rem.amountDisplay && (
-                          <span className="font-bold text-primary tabular-nums shrink-0">
-                            {rem.amountDisplay}
+                        {rem.issuer && (
+                          <span className="font-medium text-outline truncate max-w-[140px] shrink-0">
+                            {rem.issuer}
                           </span>
                         )}
                       </div>

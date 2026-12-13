@@ -57,6 +57,19 @@ export function isSpeechSynthesisSupported(): boolean {
   );
 }
 
+function getSpeechLocale(lang: Language): string {
+  switch (lang) {
+    case 'hi':
+      return 'hi-IN';
+    case 'mr':
+      return 'mr-IN';
+    case 'kn':
+      return 'kn-IN';
+    default:
+      return 'en-IN';
+  }
+}
+
 export function useVoiceDictation({
   lang,
   onTranscript,
@@ -110,19 +123,6 @@ export function useVoiceDictation({
 
     try {
       const recognition = new Ctor();
-function getSpeechLocale(lang: Language): string {
-  switch (lang) {
-    case 'hi':
-      return 'hi-IN';
-    case 'mr':
-      return 'mr-IN';
-    case 'kn':
-      return 'kn-IN';
-    default:
-      return 'en-IN';
-  }
-}
-
       recognition.lang = getSpeechLocale(lang);
       recognition.continuous = false;
       recognition.interimResults = false;

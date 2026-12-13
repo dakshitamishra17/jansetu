@@ -39,38 +39,103 @@ export const ALLOWED_TRANSITIONS: Record<ComplaintStatus, ComplaintStatus[]> = {
   Reopened: ['Under Review'],
 };
 
-export const CATEGORY_LABELS: Record<string, { en: string; hi: string }> = {
-  'Water Supply & Leakage': { en: 'Water Supply & Leakage', hi: 'जल आपूर्ति और रिसाव' },
-  'Road Damage & Potholes': { en: 'Road Damage & Potholes', hi: 'सड़क क्षति और गड्ढे' },
-  'Streetlights & Electrical': { en: 'Streetlights & Electrical', hi: 'स्ट्रीटलाइट और विद्युत' },
-  'Solid Waste & Sanitation': { en: 'Solid Waste & Sanitation', hi: 'ठोस अपशिष्ट और स्वच्छता' },
-  'Drainage & Flooding': { en: 'Drainage & Flooding', hi: 'जल निकासी और जलभराव' },
-  'Public Parks & Encroachment': { en: 'Public Parks & Encroachment', hi: 'सार्वजनिक पार्क और अतिक्रमण' },
-  'Other Civic Issue': { en: 'Other Civic Issue', hi: 'अन्य नागरिक समस्या' },
+export const CATEGORY_LABELS: Record<string, Record<Language, string>> = {
+  'Water Supply & Leakage': {
+    en: 'Water Supply & Leakage',
+    hi: 'जल आपूर्ति और रिसाव',
+    mr: 'पाणीपुरवठा आणि गळती',
+    kn: 'ನೀರು ಸರಬರಾಜು ಮತ್ತು ಸೋರಿಕೆ',
+  },
+  'Road Damage & Potholes': {
+    en: 'Road Damage & Potholes',
+    hi: 'सड़क क्षति और गड्ढे',
+    mr: 'रस्ता नुकसान आणि खड्डे',
+    kn: 'ರಸ್ತೆ ಹಾನಿ ಮತ್ತು ಗುಂಡಿಗಳು',
+  },
+  'Streetlights & Electrical': {
+    en: 'Streetlights & Electrical',
+    hi: 'स्ट्रीटलाइट और विद्युत',
+    mr: 'पथदिवे आणि विद्युत',
+    kn: 'ಬೀದಿ ದೀಪಗಳು ಮತ್ತು ವಿದ್ಯುತ್',
+  },
+  'Solid Waste & Sanitation': {
+    en: 'Solid Waste & Sanitation',
+    hi: 'ठोस अपशिष्ट और स्वच्छता',
+    mr: 'घनकचरा आणि स्वच्छता',
+    kn: 'ಘನ ತ್ಯಾಜ್ಯ ಮತ್ತು ನೈರ್ಮಲ್ಯ',
+  },
+  'Drainage & Flooding': {
+    en: 'Drainage & Flooding',
+    hi: 'जल निकासी और जलभराव',
+    mr: 'निचरा आणि पाणी साचणे',
+    kn: 'ಒಳಚರಂಡಿ ಮತ್ತು ಜಲಾವೃತ',
+  },
+  'Public Parks & Encroachment': {
+    en: 'Public Parks & Encroachment',
+    hi: 'सार्वजनिक पार्क और अतिक्रमण',
+    mr: 'सार्वजनिक उद्याने आणि अतिक्रमण',
+    kn: 'ಸಾರ್ವಜನಿಕ ಉದ್ಯಾನವನಗಳು ಮತ್ತು ಅತಿಕ್ರಮಣ',
+  },
+  'Other Civic Issue': {
+    en: 'Other Civic Issue',
+    hi: 'अन्य नागरिक समस्या',
+    mr: 'इतर नागरी समस्या',
+    kn: 'ಇತರ ನಾಗರಿಕ ಸಮಸ್ಯೆ',
+  },
 };
 
-export const DEPARTMENT_LABELS: Record<string, { en: string; hi: string }> = {
-  'Water Supply & Sewerage': { en: 'Water Supply & Sewerage', hi: 'जल आपूर्ति एवं सीवरेज' },
-  'Roads & Public Works': { en: 'Roads & Public Works', hi: 'सड़क एवं लोक निर्माण' },
-  'Electrical & Streetlighting': { en: 'Electrical & Streetlighting', hi: 'विद्युत एवं स्ट्रीटलाइटिंग' },
-  'Solid Waste & Health': { en: 'Solid Waste & Health', hi: 'ठोस अपशिष्ट एवं स्वास्थ्य' },
-  'Stormwater Drainage': { en: 'Stormwater Drainage', hi: 'वर्षा जल निकासी' },
-  'General Municipal Desk': { en: 'General Municipal Desk', hi: 'सामान्य नगरपालिका डेस्क' },
+export const DEPARTMENT_LABELS: Record<string, Record<Language, string>> = {
+  'Water Supply & Sewerage': {
+    en: 'Water Supply & Sewerage',
+    hi: 'जल आपूर्ति एवं सीवरेज',
+    mr: 'पाणीपुरवठा व मलनिस्सारण',
+    kn: 'ನೀರು ಸರಬರಾಜು ಮತ್ತು ಒಳಚರಂಡಿ',
+  },
+  'Roads & Public Works': {
+    en: 'Roads & Public Works',
+    hi: 'सड़क एवं लोक निर्माण',
+    mr: 'रस्ते व सार्वजनिक बांधकाम',
+    kn: 'ರಸ್ತೆಗಳು ಮತ್ತು ಲೋಕೋಪಯೋಗಿ',
+  },
+  'Electrical & Streetlighting': {
+    en: 'Electrical & Streetlighting',
+    hi: 'विद्युत एवं स्ट्रीटलाइटिंग',
+    mr: 'विद्युत व पथदिवे विभाग',
+    kn: 'ವಿದ್ಯುತ್ ಮತ್ತು ಬೀದಿ ದೀಪ ವಿಭಾಗ',
+  },
+  'Solid Waste & Health': {
+    en: 'Solid Waste & Health',
+    hi: 'ठोस अपशिष्ट एवं स्वास्थ्य',
+    mr: 'घनकचरा व आरोग्य विभाग',
+    kn: 'ಘನ ತ್ಯಾಜ್ಯ ಮತ್ತು ಆರೋಗ್ಯ',
+  },
+  'Stormwater Drainage': {
+    en: 'Stormwater Drainage',
+    hi: 'वर्षा जल निकासी',
+    mr: 'पावसाळी पाणी निचरा',
+    kn: 'ಮಳೆನೀರು ಚರಂಡಿ ವಿಭಾಗ',
+  },
+  'General Municipal Desk': {
+    en: 'General Municipal Desk',
+    hi: 'सामान्य नगरपालिका डेस्क',
+    mr: 'सामान्य महानगरपालिका कक्ष',
+    kn: 'ಸಾಮಾನ್ಯ ನಗರಸಭೆ ವಿಭಾಗ',
+  },
 };
 
-export const PRIORITY_LABELS: Record<string, { en: string; hi: string }> = {
-  Low: { en: 'Low', hi: 'कम' },
-  Medium: { en: 'Medium', hi: 'मध्यम' },
-  High: { en: 'High', hi: 'उच्च' },
-  Urgent: { en: 'Urgent', hi: 'अत्यावश्यक' },
+export const PRIORITY_LABELS: Record<string, Record<Language, string>> = {
+  Low: { en: 'Low', hi: 'कम', mr: 'कमी', kn: 'ಕಡಿಮೆ' },
+  Medium: { en: 'Medium', hi: 'मध्यम', mr: 'मध्यम', kn: 'ಮಧ್ಯಮ' },
+  High: { en: 'High', hi: 'उच्च', mr: 'उच्च', kn: 'ಹೆಚ್ಚಿನ' },
+  Urgent: { en: 'Urgent', hi: 'अत्यावश्यक', mr: 'तातडीचे', kn: 'ತುರ್ತು' },
 };
 
 export function labelFor(
-  map: Record<string, { en: string; hi: string }>,
+  map: Record<string, Partial<Record<Language, string>> & { en: string }>,
   key: string,
   lang: Language
 ): string {
-  return map[key]?.[lang] ?? key;
+  return map[key]?.[lang] ?? map[key]?.en ?? key;
 }
 
 export function statusBadgeClass(status: ComplaintStatus): string {

@@ -1,5 +1,6 @@
 import crypto from 'node:crypto';
 import fs from 'node:fs';
+import http from 'node:http';
 import path from 'node:path';
 import express, { type NextFunction, type Request, type Response } from 'express';
 import dotenv from 'dotenv';
@@ -2499,6 +2500,240 @@ async function startServer() {
   app.get('/api/admin/analytics', requireAuth, requireSuperAdmin, handleDepartmentOrAdminAnalytics);
   app.get('/api/officer/analytics', requireAuth, requireOfficerOrSuperAdmin, handleDepartmentOrAdminAnalytics);
 
+  // Strictly department-scoped Officer Overview endpoint
+  app.get('/api/officer/overview', requireAuth, requireOfficerOrSuperAdmin, (req: AuthenticatedRequest, res) => {
+    const user = req.authUser!;
+    if (user.role !== 'officer' || !user.department) {
+      res.status(403).json({
+        error: 'Department Officer account with an assigned department is required.',
+      });
+      return;
+    }
+
+    syncComplaintSlaBreaches();
+
+    const rows = db
+      .prepare(
+        `SELECT id, reference_no, title, category, department, priority, status,
+                general_area, assigned_to, sla_hours, sla_deadline_at, is_overdue,
+                escalated_to, created_at, updated_at, resolved_at, merged_into_id
+         FROM complaints
+         WHERE department = ? AND user_id != 'prototype-public-sample'`
+      )
+      .all(user.department) as Array<{
+      id: string;
+      reference_no: string;
+      title: string;
+      category: string;
+      department: string;
+      priority: 'Low' | 'Medium' | 'High' | 'Urgent';
+      status: ComplaintStatus;
+      general_area: string;
+      assigned_to: string | null;
+      sla_hours: number;
+      sla_deadline_at: string;
+      is_overdue: number;
+      escalated_to: string;
+      created_at: string;
+      updated_at: string;
+      resolved_at: string | null;
+      merged_into_id: string | null;
+    }>;
+
+    const nowMs = Date.now();
+    const todayUtcPrefix = new Date(nowMs).toISOString().slice(0, 10);
+    const shortOfficerName = user.name.replace(/\s*\([^)]*\)\s*/g, '').trim().toLowerCase();
+    const fullOfficerName = user.name.trim().toLowerCase();
+    const officerEmailLower = user.email.trim().toLowerCase();
+    const officerEmpLower = (user.employee_id || '').trim().toLowerCase();
+
+    const isAssignedToCurrentOfficer = (assignedTo: string | null): boolean => {
+      if (!assignedTo) return false;
+      const norm = assignedTo.trim().toLowerCase();
+      if (!norm) return false;
+      if (shortOfficerName && norm.includes(shortOfficerName)) return true;
+      if (fullOfficerName && norm.includes(fullOfficerName)) return true;
+      if (officerEmailLower && norm.includes(officerEmailLower)) return true;
+      if (officerEmpLower && norm.includes(officerEmpLower)) return true;
+      return false;
+    };
+
+    const priorityRank: Record<string, number> = {
+      Urgent: 0,
+      High: 1,
+      Medium: 2,
+      Low: 3,
+    };
+
+    let openCount = 0;
+    let assignedToMeCount = 0;
+    let overdueCount = 0;
+    let resolvedTodayCount = 0;
+    let totalResolutionMs = 0;
+    let resolvedWithTimestamps = 0;
+
+    const categoryMap = new Map<string, { count: number; openCount: number }>();
+    const openCandidates: Array<{
+      id: string;
+      referenceNo: string;
+      title: string;
+      generalArea: string;
+      category: string;
+      priority: 'Low' | 'Medium' | 'High' | 'Urgent';
+      status: ComplaintStatus;
+      assignedTo: string | null;
+      isOverdue: boolean;
+      slaHours: number;
+      slaDeadlineAt: string | null;
+      createdAt: string;
+      deadlineMs: number;
+    }> = [];
+
+    for (const r of rows) {
+      const catEntry = categoryMap.get(r.category) || { count: 0, openCount: 0 };
+      catEntry.count += 1;
+
+      const isResolved = r.status === 'Resolved';
+      const isMerged = Boolean(r.merged_into_id);
+
+      if (!isResolved && !isMerged) {
+        openCount += 1;
+        catEntry.openCount += 1;
+
+        if (isAssignedToCurrentOfficer(r.assigned_to)) {
+          assignedToMeCount += 1;
+        }
+
+        const sla = computeSlaState({
+          createdAt: r.created_at,
+          category: r.category,
+          department: r.department,
+          status: r.status,
+          slaHours: r.sla_hours,
+          slaDeadlineAt: r.sla_deadline_at,
+          escalatedTo: r.escalated_to,
+          nowMs,
+        });
+
+        if (sla.isOverdue) {
+          overdueCount += 1;
+        }
+
+        openCandidates.push({
+          id: r.id,
+          referenceNo: r.reference_no,
+          title: r.title,
+          generalArea: r.general_area || 'Municipal Ward Area',
+          category: r.category,
+          priority: r.priority,
+          status: r.status,
+          assignedTo: r.assigned_to || null,
+          isOverdue: sla.isOverdue,
+          slaHours: sla.slaHours,
+          slaDeadlineAt: r.sla_deadline_at || null,
+          createdAt: r.created_at,
+          deadlineMs: new Date(sla.deadlineAt).getTime() || nowMs,
+        });
+      }
+
+      if (isResolved) {
+        const closedTimestamp = r.resolved_at || r.updated_at;
+        if (closedTimestamp && closedTimestamp.slice(0, 10) === todayUtcPrefix) {
+          resolvedTodayCount += 1;
+        }
+        if (r.resolved_at) {
+          const diff = new Date(r.resolved_at).getTime() - new Date(r.created_at).getTime();
+          if (Number.isFinite(diff) && diff >= 0) {
+            totalResolutionMs += diff;
+            resolvedWithTimestamps += 1;
+          }
+        }
+      }
+
+      categoryMap.set(r.category, catEntry);
+    }
+
+    const averageResolutionHours =
+      resolvedWithTimestamps > 0
+        ? Number((totalResolutionMs / resolvedWithTimestamps / (1000 * 60 * 60)).toFixed(1))
+        : null;
+
+    const byCategory = Array.from(categoryMap.entries())
+      .map(([category, counts]) => ({
+        category,
+        count: counts.count,
+        openCount: counts.openCount,
+      }))
+      .sort((a, b) => b.count - a.count || b.openCount - a.openCount || a.category.localeCompare(b.category));
+
+    const priorityQueue = openCandidates
+      .sort((a, b) => {
+        if (a.isOverdue !== b.isOverdue) return a.isOverdue ? -1 : 1;
+        const pa = priorityRank[a.priority] ?? 9;
+        const pb = priorityRank[b.priority] ?? 9;
+        if (pa !== pb) return pa - pb;
+        if (a.deadlineMs !== b.deadlineMs) return a.deadlineMs - b.deadlineMs;
+        return new Date(a.createdAt).getTime() - new Date(b.createdAt).getTime();
+      })
+      .slice(0, 5)
+      .map(({ deadlineMs: _deadlineMs, ...rest }) => rest);
+
+    const recentEventRows = db
+      .prepare(
+        `SELECT ce.id, ce.complaint_id, c.reference_no, c.title AS complaint_title,
+                ce.event_type, ce.from_status, ce.status, ce.public_note,
+                ce.audit_summary, ce.actor_name, ce.actor_role, ce.created_at
+         FROM complaint_events ce
+         INNER JOIN complaints c ON c.id = ce.complaint_id
+         WHERE c.department = ? AND c.user_id != 'prototype-public-sample'
+         ORDER BY ce.created_at DESC
+         LIMIT 8`
+      )
+      .all(user.department) as Array<{
+      id: string;
+      complaint_id: string;
+      reference_no: string;
+      complaint_title: string;
+      event_type: string;
+      from_status: string;
+      status: ComplaintStatus;
+      public_note: string;
+      audit_summary: string;
+      actor_name: string;
+      actor_role: string;
+      created_at: string;
+    }>;
+
+    res.json({
+      department: user.department,
+      todayIso: new Date(nowMs).toISOString(),
+      summary: {
+        assignedToMeCount,
+        openCount,
+        overdueCount,
+        resolvedTodayCount,
+        averageResolutionHours,
+        totalDepartmentComplaints: rows.length,
+      },
+      byCategory,
+      priorityQueue,
+      recentActivity: recentEventRows.map((e) => ({
+        id: e.id,
+        complaintId: e.complaint_id,
+        referenceNo: e.reference_no,
+        complaintTitle: e.complaint_title,
+        eventType: e.event_type,
+        fromStatus: e.from_status,
+        status: e.status,
+        publicNote: e.public_note,
+        auditSummary: e.audit_summary,
+        actorName: e.actor_name,
+        actorRole: e.actor_role,
+        createdAt: e.created_at,
+      })),
+    });
+  });
+
   // --- SUPER ADMIN OFFICER MANAGEMENT (/api/admin/officers*) ---
   app.get('/api/admin/officers', requireAuth, requireSuperAdmin, (_req, res) => {
     const requests = db
@@ -3549,6 +3784,8 @@ async function startServer() {
     res.status(404).json({ error: 'API endpoint not found.' });
   });
 
+  const httpServer = http.createServer(app);
+
   if (process.env.NODE_ENV === 'production') {
     const distDir = path.resolve(process.cwd(), 'dist');
     app.use(express.static(distDir));
@@ -3558,13 +3795,16 @@ async function startServer() {
   } else {
     const { createServer: createViteServer } = await import('vite');
     const vite = await createViteServer({
-      server: { middlewareMode: true },
+      server: {
+        middlewareMode: true,
+        hmr: process.env.DISABLE_HMR === 'true' ? false : { server: httpServer },
+      },
       appType: 'spa',
     });
     app.use(vite.middlewares);
   }
 
-  app.listen(PORT, '0.0.0.0', () => {
+  httpServer.listen(PORT, '0.0.0.0', () => {
     console.log(`JANSETU server listening on http://0.0.0.0:${PORT}`);
   });
 }

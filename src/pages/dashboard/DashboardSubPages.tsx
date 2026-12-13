@@ -400,7 +400,7 @@ export function NotificationsView({
           <div className="flex items-center gap-2">
             <BellRing className="w-4 h-4 text-secondary shrink-0" />
             <h2 className="font-display text-sm font-bold text-primary">
-              {t.reminders.sectionTitle}
+              {t.reminders.panelTitle}
             </h2>
           </div>
           <span className="text-[11px] font-semibold text-secondary">
@@ -416,10 +416,10 @@ export function NotificationsView({
             {reminders.map((rem) => {
               const stageBadge =
                 rem.stage === 'overdue'
-                  ? t.reminders.stageOverdue
+                  ? t.reminders.overdueBadge
                   : rem.stage === '1d'
-                  ? t.reminders.stage1d
-                  : t.reminders.stage3d;
+                  ? t.reminders.due1dBadge
+                  : t.reminders.due3dBadge;
               const stageClass =
                 rem.stage === 'overdue'
                   ? 'bg-error text-white'
@@ -428,7 +428,7 @@ export function NotificationsView({
                   : 'bg-tertiary-fixed text-on-tertiary-fixed-variant';
               return (
                 <button
-                  key={rem.key}
+                  key={rem.id}
                   type="button"
                   onClick={() => onNavigate(rem.linkPath)}
                   className="w-full text-left p-4 hover:bg-surface-container/50 flex flex-wrap items-center justify-between gap-3 cursor-pointer"
@@ -442,11 +442,11 @@ export function NotificationsView({
                     </div>
                     <p className="text-xs text-on-surface-variant">
                       {rem.deadlineLabel} · {rem.dueDateText}
-                      {rem.amountDisplay ? ` · ${rem.amountDisplay}` : ''}
+                      {rem.issuer ? ` · ${rem.issuer}` : ''}
                     </p>
                   </div>
                   <span className="text-xs font-semibold text-primary hover:underline">
-                    {t.reminders.viewItemBtn} →
+                    {t.reminders.openRecord} →
                   </span>
                 </button>
               );

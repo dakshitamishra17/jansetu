@@ -289,6 +289,60 @@ export interface AdminAnalyticsResponse {
   averageResolutionHours: number | null;
 }
 
+export interface OfficerOverviewSummary {
+  assignedToMeCount: number;
+  openCount: number;
+  overdueCount: number;
+  resolvedTodayCount: number;
+  averageResolutionHours: number | null;
+  totalDepartmentComplaints: number;
+}
+
+export interface OfficerCategoryBreakdownItem {
+  category: string;
+  count: number;
+  openCount: number;
+}
+
+export interface OfficerPriorityQueueItem {
+  id: string;
+  referenceNo: string;
+  title: string;
+  generalArea: string;
+  category: string;
+  priority: 'Low' | 'Medium' | 'High' | 'Urgent';
+  status: ComplaintStatus;
+  assignedTo: string | null;
+  isOverdue: boolean;
+  slaHours: number;
+  slaDeadlineAt: string | null;
+  createdAt: string;
+}
+
+export interface OfficerRecentActivityItem {
+  id: string;
+  complaintId: string;
+  referenceNo: string;
+  complaintTitle: string;
+  eventType: string;
+  fromStatus: string;
+  status: ComplaintStatus;
+  publicNote: string;
+  auditSummary: string;
+  actorName: string;
+  actorRole: string;
+  createdAt: string;
+}
+
+export interface OfficerOverviewResponse {
+  department: string;
+  todayIso: string;
+  summary: OfficerOverviewSummary;
+  byCategory: OfficerCategoryBreakdownItem[];
+  priorityQueue: OfficerPriorityQueueItem[];
+  recentActivity: OfficerRecentActivityItem[];
+}
+
 export interface OfficerAccessRequestRecord {
   id: string;
   name: string;

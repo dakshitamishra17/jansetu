@@ -63,7 +63,7 @@ function AppRouter() {
           setDashboardData(cached.data);
           setDashError(null);
         } else if (!silent) {
-          setDashError(t.offline.noCachedData);
+          setDashError(t.offline.bannerBody);
         }
         if (!silent) setDashLoading(false);
         return;
@@ -93,7 +93,7 @@ function AppRouter() {
         if (!silent) setDashLoading(false);
       }
     },
-    [isAuthenticated, user, authFetch, t.offline.noCachedData]
+    [isAuthenticated, user, authFetch, t.offline.bannerBody]
   );
 
   useEffect(() => {
@@ -130,7 +130,7 @@ function AppRouter() {
   if (path === '/officer/login') {
     const view =
       isAuthenticated && user?.role === 'officer' ? (
-        <AdminWorkspace initialTab="queue" onNavigate={navigate} />
+        <AdminWorkspace onNavigate={navigate} />
       ) : (
         <OfficerLoginPage onNavigate={navigate} />
       );
@@ -146,7 +146,7 @@ function AppRouter() {
     const view = !isAuthenticated ? (
       <OfficerLoginPage onNavigate={navigate} />
     ) : (
-      <AdminWorkspace initialTab="queue" onNavigate={navigate} />
+      <AdminWorkspace onNavigate={navigate} />
     );
     return (
       <>

@@ -45,7 +45,9 @@ export function PasswordStrengthMeter({ password, lang }: PasswordStrengthMeterP
         <span className="text-on-surface-variant font-medium">
           {lang === 'hi' ? 'पासवर्ड मजबूती:' : 'Password strength:'}
         </span>
-        <span className={`font-bold ${label.textClass}`}>{label[lang]}</span>
+        <span className={`font-bold ${label.textClass}`}>
+          {lang === 'hi' ? label.hi : label.en}
+        </span>
       </div>
       <div className="grid grid-cols-4 gap-1" role="progressbar" aria-valuenow={score} aria-valuemin={0} aria-valuemax={4}>
         {[1, 2, 3, 4].map((step) => (
@@ -64,7 +66,7 @@ export function PasswordStrengthMeter({ password, lang }: PasswordStrengthMeterP
             className={`inline-flex items-center gap-1 ${c.ok ? 'text-primary font-semibold' : 'text-outline'}`}
           >
             {c.ok ? <Check className="w-3 h-3" /> : <Circle className="w-2.5 h-2.5" />}
-            <span>{c[lang]}</span>
+            <span>{lang === 'hi' ? c.hi : c.en}</span>
           </span>
         ))}
       </div>
