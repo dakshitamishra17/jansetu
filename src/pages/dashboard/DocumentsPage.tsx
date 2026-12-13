@@ -10,6 +10,7 @@ import {
   FileText,
   History,
   Loader2,
+  Receipt,
   Scale,
   Sparkles,
   Trash2,
@@ -26,6 +27,7 @@ interface DocumentsPageProps {
   savedAnalyses: SavedAnalysisRecord[];
   loading: boolean;
   onRefreshDashboard: () => Promise<void> | void;
+  onNavigate?: (path: string) => void;
   initialAnalysisId?: string | null;
 }
 
@@ -36,6 +38,7 @@ export function DocumentsPage({
   savedAnalyses,
   loading,
   onRefreshDashboard,
+  onNavigate,
   initialAnalysisId = null,
 }: DocumentsPageProps) {
   const { lang, t } = useLanguage();
@@ -56,6 +59,7 @@ export function DocumentsPage({
   const [updatingChecklistId, setUpdatingChecklistId] = useState<string | null>(null);
 
   const savedDocs = savedAnalyses.filter((a) => a.kind === 'document');
+  const savedTariffAnalyses = savedAnalyses.filter((a) => a.kind !== 'document');
 
   useEffect(() => {
     return () => {
@@ -739,9 +743,9 @@ export function DocumentsPage({
         </div>
       )}
 
-      {/* TAB 3: DOCUMENT HISTORY */}
+      {/* TAB 3: DOCUMENT & TARIFF HISTORY */}
       {tab === 'history' && (
-        <div className="space-y-4">
+        <div className="space-y-6">
           {savedDocs.length === 0 ? (
             <div className="p-10 bg-surface-container-low rounded-lg border border-outline-variant/40 text-center text-sm text-on-surface-variant">
               {lang === 'hi' ? 'कोई सहेजा गया दस्तावेज़ विश्लेषण नहीं है।' : 'No saved document analyses yet.'}
@@ -787,6 +791,72 @@ export function DocumentsPage({
               ))}
             </div>
           )}
+
+          {/* Utility & Tariff Interpretations table (moved from Overview) */}
+          <section className="bg-surface-container-low rounded-lg border border-outline-variant/40 overflow-hidden">
+            <div className="p-4 sm:p-5 border-b border-outline-variant/30 flex items-center justify-between gap-3">
+              <div>
+                <h2 className="font-display text-base font-bold text-primary flex items-center gap-2">
+                  <Receipt className="w-4 h-4 text-primary" />
+                  <span>{t.dashboard.tariffSavedSectionTitle}</span>
+                </h2>
+                <p className="text-xs text-on-surface-variant mt-0.5">
+                  {t.dashboard.tariffSavedSectionSubtitle}
+                </p>
+              </div>
+              {onNavigate && (
+                <button
+                  type="button"
+                  onClick={() => onNavigate('/dashboard/bills')}
+                  className="text-xs px-3 py-1.5 rounded bg-surface-container-lowest border border-outline-variant/60 hover:bg-surface-container text-primary font-semibold cursor-pointer whitespace-nowrap"
+                >
+                  {t.dashboard.scanNewBtn}
+                </button>
+              )}
+            </div>
+
+            {savedTariffAnalyses.length === 0 ? (
+              <div className="p-6 text-center text-xs text-on-surface-variant bg-surface-container-lowest/40">
+                {t.dashboard.emptyAnalysesBody}
+              </div>
+            ) : (
+              <div className="overflow-x-auto bg-surface-container-lowest">
+                <table className="w-full text-left border-collapse text-sm">
+                  <thead>
+                    <tr className="border-b border-outline-variant/30 bg-surface-container text-outline text-xs uppercase tracking-wider">
+                      <th className="py-2.5 px-4 font-semibold">{t.dashboard.colDoc}</th>
+                      <th className="py-2.5 px-4 font-semibold">{t.dashboard.colAmount}</th>
+                      <th className="py-2.5 px-4 font-semibold">{t.dashboard.colFlag}</th>
+                      <th className="py-2.5 px-4 font-semibold">{t.dashboard.colDate}</th>
+                    </tr>
+                  </thead>
+                  <tbody className="divide-y divide-outline-variant/30">
+                    {savedTariffAnalyses.map((item) => (
+                      <tr
+                        key={item.id}
+                        onClick={() => onNavigate?.(`/dashboard/bills?id=${encodeURIComponent(item.id)}`)}
+                        className="hover:bg-surface-container/40 cursor-pointer"
+                      >
+                        <td className="py-3 px-4">
+                          <div className="font-semibold text-primary">{item.title}</div>
+                          <div className="text-xs text-outline">{item.issuer}</div>
+                        </td>
+                        <td className="py-3 px-4 font-semibold text-primary tabular-nums">
+                          {item.amountDisplay || '—'}
+                        </td>
+                        <td className="py-3 px-4 text-xs text-secondary font-medium">
+                          {item.statusFlag || '—'}
+                        </td>
+                        <td className="py-3 px-4 text-xs text-on-surface-variant tabular-nums">
+                          {item.dueDate || new Date(item.createdAt).toLocaleDateString()}
+                        </td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+            )}
+          </section>
         </div>
       )}
     </div>

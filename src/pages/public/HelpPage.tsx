@@ -128,6 +128,20 @@ export function HelpPage({ embeddedInDashboard = false }: HelpPageProps) {
           ))}
         </div>
       </section>
+
+      {embeddedInDashboard && (
+        <section className="bg-surface-container-low rounded-lg border border-outline-variant/50 p-5 space-y-2">
+          <div className="flex items-center justify-between gap-2">
+            <h2 className="font-display text-base font-bold text-primary">
+              {t.dashboard.helpdeskTitle}
+            </h2>
+            <span className="text-xs font-semibold text-secondary">{t.prototypeBadge}</span>
+          </div>
+          <p className="text-sm text-on-surface-variant leading-relaxed">
+            {t.dashboard.helpdeskBody}
+          </p>
+        </section>
+      )}
     </div>
   );
 }

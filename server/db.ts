@@ -32,6 +32,7 @@ db.exec(`
     phone TEXT NOT NULL DEFAULT '',
     ward TEXT NOT NULL DEFAULT '',
     city TEXT NOT NULL DEFAULT '',
+    state TEXT,
     designation TEXT NOT NULL DEFAULT '',
     employee_id TEXT NOT NULL DEFAULT '',
     preferred_lang TEXT NOT NULL DEFAULT 'en' CHECK (preferred_lang IN ('en', 'hi', 'mr', 'kn')),
@@ -225,6 +226,7 @@ function migrateUsersRoleSchema() {
           phone TEXT NOT NULL DEFAULT '',
           ward TEXT NOT NULL DEFAULT '',
           city TEXT NOT NULL DEFAULT '',
+          state TEXT,
           designation TEXT NOT NULL DEFAULT '',
           employee_id TEXT NOT NULL DEFAULT '',
           preferred_lang TEXT NOT NULL DEFAULT 'en' CHECK (preferred_lang IN ('en', 'hi', 'mr', 'kn')),
@@ -235,7 +237,7 @@ function migrateUsersRoleSchema() {
       `);
       db.exec(`
         INSERT INTO users_migrated (
-          id, name, email, password_hash, role, department, status, phone, ward, city,
+          id, name, email, password_hash, role, department, status, phone, ward, city, state,
           designation, employee_id, preferred_lang, reduced_motion, consent_accepted, created_at
         )
         SELECT
@@ -249,6 +251,7 @@ function migrateUsersRoleSchema() {
           ${hasCol('phone') ? 'phone' : "''"},
           ward,
           city,
+          ${hasCol('state') ? 'state' : 'NULL'},
           ${hasCol('designation') ? 'designation' : "''"},
           ${hasCol('employee_id') ? 'employee_id' : "''"},
           preferred_lang,
@@ -278,6 +281,8 @@ ensureColumn('users', 'phone', "TEXT NOT NULL DEFAULT ''");
 ensureColumn('users', 'designation', "TEXT NOT NULL DEFAULT ''");
 ensureColumn('users', 'employee_id', "TEXT NOT NULL DEFAULT ''");
 ensureColumn('users', 'reduced_motion', 'INTEGER NOT NULL DEFAULT 0');
+ensureColumn('users', 'state', 'TEXT');
+ensureColumn('users', 'city', 'TEXT');
 ensureColumn('complaints', 'resolution_notes', "TEXT NOT NULL DEFAULT ''");
 ensureColumn('complaints', 'feedback_rating', 'INTEGER');
 ensureColumn('complaints', 'feedback_comment', "TEXT NOT NULL DEFAULT ''");

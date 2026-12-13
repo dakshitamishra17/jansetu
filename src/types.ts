@@ -24,6 +24,7 @@ export interface UserProfile {
   phone: string;
   ward: string;
   city: string;
+  state?: string | null;
   designation?: string;
   employeeId?: string;
   preferredLanguage: Language;

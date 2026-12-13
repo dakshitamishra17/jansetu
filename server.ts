@@ -30,6 +30,7 @@ import {
 } from './shared/civicSla.ts';
 import { isDuplicateComplaintCandidate } from './shared/geoMath.ts';
 import { computeDueRemindersForAnalyses, type DueReminderItem } from './shared/reminders.ts';
+import { findIndianState } from './src/constants/indiaLocations.ts';
 
 dotenv.config();
 
@@ -86,6 +87,7 @@ interface DbUser {
   phone: string;
   ward: string;
   city: string;
+  state: string | null;
   designation: string;
   employee_id: string;
   preferred_lang: AppLanguage;
@@ -219,7 +221,7 @@ function clearSessionCookie(req: Request, res: Response) {
 function getUserById(userId: string): DbUser | undefined {
   return db
     .prepare(
-      `SELECT id, name, email, role, department, status, phone, ward, city, designation, employee_id, preferred_lang, reduced_motion, created_at
+      `SELECT id, name, email, role, department, status, phone, ward, city, state, designation, employee_id, preferred_lang, reduced_motion, created_at
        FROM users
        WHERE id = ? AND id != 'prototype-public-sample'`
     )
@@ -325,6 +327,7 @@ function formatUserResponse(user: DbUser) {
     phone: user.phone,
     ward: user.ward,
     city: user.city,
+    state: user.state ?? null,
     designation: user.designation,
     employeeId: user.employee_id,
     preferredLanguage: user.preferred_lang,
@@ -711,8 +714,24 @@ async function startServer() {
     const confirmPassword = typeof body.confirmPassword === 'string' ? body.confirmPassword : '';
     const consentAccepted = body.consentAccepted === true;
     const ward = typeof body.ward === 'string' ? body.ward.trim().slice(0, 120) : '';
-    const city = typeof body.city === 'string' ? body.city.trim().slice(0, 120) : '';
+    const cityRaw = typeof body.city === 'string' ? body.city.trim() : '';
+    const rawState = typeof body.state === 'string' ? body.state.trim() : '';
     const preferredLang = normalizeLang(body.preferredLanguage, 'en');
+
+    if (cityRaw.length > 80) {
+      res.status(400).json({ error: 'City name must be 80 characters or fewer.' });
+      return;
+    }
+    let stateVal: string | null = null;
+    if (rawState) {
+      const matchedState = findIndianState(rawState);
+      if (!matchedState) {
+        res.status(400).json({ error: 'Please select a valid Indian state or Union Territory.' });
+        return;
+      }
+      stateVal = matchedState.name;
+    }
+    const city = cityRaw;
 
     if (name.length < 2 || name.length > 100) {
       res.status(400).json({ error: 'Please enter your full name (2–100 characters).' });
@@ -750,9 +769,9 @@ async function startServer() {
     const passwordHash = hashPassword(password);
 
     db.prepare(
-      `INSERT INTO users (id, name, email, password_hash, role, department, status, phone, ward, city, preferred_lang, reduced_motion, consent_accepted, created_at)
-       VALUES (?, ?, ?, ?, 'citizen', '', 'active', ?, ?, ?, ?, 0, 1, ?)`
-    ).run(userId, name, email, passwordHash, phone, ward, city, preferredLang, now);
+      `INSERT INTO users (id, name, email, password_hash, role, department, status, phone, ward, city, state, preferred_lang, reduced_motion, consent_accepted, created_at)
+       VALUES (?, ?, ?, ?, 'citizen', '', 'active', ?, ?, ?, ?, ?, 0, 1, ?)`
+    ).run(userId, name, email, passwordHash, phone, ward, city, stateVal, preferredLang, now);
 
     const createdUser = getUserById(userId)!;
     const token = signToken({
@@ -1083,13 +1102,72 @@ async function startServer() {
     res.json({ user: formatUserResponse(req.authUser!) });
   });
 
+  app.patch('/api/auth/location', requireAuth, (req: AuthenticatedRequest, res) => {
+    const user = req.authUser!;
+    const body = req.body ?? {};
+
+    let nextState: string | null = null;
+    if (body.state !== null && body.state !== undefined && body.state !== '') {
+      if (typeof body.state !== 'string') {
+        res.status(400).json({ error: 'Invalid state value.' });
+        return;
+      }
+      const matched = findIndianState(body.state);
+      if (!matched) {
+        res.status(400).json({ error: 'Please select a valid Indian state or Union Territory.' });
+        return;
+      }
+      nextState = matched.name;
+    }
+
+    let nextCity = '';
+    if (body.city !== null && body.city !== undefined && body.city !== '') {
+      if (typeof body.city !== 'string') {
+        res.status(400).json({ error: 'Invalid city value.' });
+        return;
+      }
+      const trimmedCity = body.city.trim();
+      if (trimmedCity.length > 80) {
+        res.status(400).json({ error: 'City name must be 80 characters or fewer.' });
+        return;
+      }
+      nextCity = trimmedCity;
+    }
+
+    db.prepare('UPDATE users SET state = ?, city = ? WHERE id = ?').run(
+      nextState,
+      nextCity,
+      user.id
+    );
+
+    const updated = getUserById(user.id)!;
+    res.json({ user: formatUserResponse(updated) });
+  });
+
   app.patch('/api/profile', requireAuth, (req: AuthenticatedRequest, res) => {
     const user = req.authUser!;
     const body = req.body ?? {};
     const name = typeof body.name === 'string' ? body.name.trim() : user.name;
     const phone = typeof body.phone === 'string' ? body.phone.trim().slice(0, 20) : user.phone;
     const ward = typeof body.ward === 'string' ? body.ward.trim().slice(0, 120) : user.ward;
-    const city = typeof body.city === 'string' ? body.city.trim().slice(0, 120) : user.city;
+    const city =
+      typeof body.city === 'string' ? body.city.trim().slice(0, 80) : user.city;
+    let stateVal: string | null = user.state ?? null;
+    if (body.state !== undefined) {
+      if (body.state === null || body.state === '') {
+        stateVal = null;
+      } else if (typeof body.state === 'string') {
+        const matched = findIndianState(body.state);
+        if (!matched) {
+          res.status(400).json({ error: 'Please select a valid Indian state or Union Territory.' });
+          return;
+        }
+        stateVal = matched.name;
+      } else {
+        res.status(400).json({ error: 'Invalid state value.' });
+        return;
+      }
+    }
     const preferredLang = normalizeLang(body.preferredLanguage, user.preferred_lang);
     const reducedMotion =
       typeof body.reducedMotion === 'boolean' ? (body.reducedMotion ? 1 : 0) : user.reduced_motion;
@@ -1105,9 +1183,9 @@ async function startServer() {
 
     db.prepare(
       `UPDATE users
-       SET name = ?, phone = ?, ward = ?, city = ?, preferred_lang = ?, reduced_motion = ?
+       SET name = ?, phone = ?, ward = ?, city = ?, state = ?, preferred_lang = ?, reduced_motion = ?
        WHERE id = ?`
-    ).run(name, phone, ward, city, preferredLang, reducedMotion, user.id);
+    ).run(name, phone, ward, city, stateVal, preferredLang, reducedMotion, user.id);
 
     const updated = getUserById(user.id)!;
     res.json({ user: formatUserResponse(updated) });

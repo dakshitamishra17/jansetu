@@ -2,6 +2,7 @@ import React, { useEffect, useState } from 'react';
 import {
   AlertCircle,
   AlertTriangle,
+  BellRing,
   Bookmark,
   CheckCircle2,
   Download,
@@ -20,12 +21,15 @@ import { useAuth } from '../../context/AuthContext';
 import { ReadAloudButton } from '../../components/VoiceControls';
 import { downloadBillAnalysisPdf } from '../../utils/pdfExport';
 import type { BillComparisonResult } from '../../../shared/billMath';
+import type { DueReminderItem } from '../../../shared/reminders';
 import type { BillInterpretationResult, SavedAnalysisRecord } from '../../types';
 
 interface BillsPageProps {
   savedAnalyses: SavedAnalysisRecord[];
+  reminders?: DueReminderItem[];
   loading: boolean;
   onRefreshDashboard: () => Promise<void> | void;
+  onNavigate?: (path: string) => void;
   initialAnalysisId?: string | null;
 }
 
@@ -36,8 +40,10 @@ type BillType = 'electricity' | 'water' | 'property_tax';
 
 export function BillsPage({
   savedAnalyses,
+  reminders = [],
   loading,
   onRefreshDashboard,
+  onNavigate,
   initialAnalysisId = null,
 }: BillsPageProps) {
   const { lang, t } = useLanguage();
@@ -391,6 +397,86 @@ export function BillsPage({
           </button>
         </div>
       </div>
+
+      {/* In-App Bill & Document Due Reminders (moved from Overview) */}
+      <section className="bg-surface-container-low rounded-lg border border-outline-variant/40 overflow-hidden">
+        <div className="p-4 border-b border-outline-variant/30 bg-surface-container flex items-center justify-between gap-2">
+          <div>
+            <h2 className="font-display text-base font-bold text-primary flex items-center gap-2">
+              <BellRing className="w-4 h-4 text-secondary shrink-0" />
+              <span>{t.reminders.panelTitle}</span>
+            </h2>
+            <p className="text-[11px] text-on-surface-variant mt-0.5">
+              {t.reminders.inAppOnlyNote}
+            </p>
+          </div>
+          <span className="px-2 py-0.5 rounded text-xs font-bold bg-secondary/15 text-secondary tabular-nums">
+            {reminders.length}
+          </span>
+        </div>
+
+        {reminders.length === 0 ? (
+          <div className="p-4 text-xs text-on-surface-variant space-y-1 bg-surface-container-lowest/40">
+            <div className="font-semibold text-primary">{t.reminders.emptyTitle}</div>
+            <p>{t.reminders.emptyBody}</p>
+          </div>
+        ) : (
+          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 divide-y md:divide-y-0 md:gap-px bg-outline-variant/30">
+            {reminders.map((rem) => {
+              const stageBadge =
+                rem.stage === 'overdue'
+                  ? t.reminders.overdueBadge
+                  : rem.stage === '1d'
+                  ? t.reminders.due1dBadge
+                  : t.reminders.due3dBadge;
+              const stageClass =
+                rem.stage === 'overdue'
+                  ? 'bg-error text-white'
+                  : rem.stage === '1d'
+                  ? 'bg-secondary text-on-secondary'
+                  : 'bg-tertiary-fixed text-on-tertiary-fixed-variant';
+
+              return (
+                <button
+                  key={rem.id}
+                  type="button"
+                  onClick={() => {
+                    const match = savedAnalyses.find((a) => a.id === rem.analysisId);
+                    if (rem.kind === 'bill' && match && match.summary) {
+                      setResult(match.summary as unknown as BillInterpretationResult);
+                      setBillType((match.billType as BillType) || 'electricity');
+                      setTab('analyze');
+                    } else if (onNavigate) {
+                      onNavigate(rem.linkPath);
+                    }
+                  }}
+                  className="w-full text-left p-3.5 bg-surface-container-lowest hover:bg-surface-container/60 transition-colors cursor-pointer space-y-1.5"
+                >
+                  <div className="flex items-center justify-between gap-2">
+                    <span className={`px-2 py-0.5 rounded text-[10px] font-bold ${stageClass}`}>
+                      {stageBadge}
+                    </span>
+                    <span className="text-[11px] font-semibold text-outline tabular-nums">
+                      {rem.dueDateText}
+                    </span>
+                  </div>
+                  <div className="font-semibold text-xs text-primary line-clamp-1">
+                    {rem.title}
+                  </div>
+                  <div className="text-[11px] text-on-surface-variant flex items-center justify-between gap-2">
+                    <span className="truncate">{rem.deadlineLabel}</span>
+                    {rem.issuer && (
+                      <span className="font-medium text-outline truncate max-w-[140px] shrink-0">
+                        {rem.issuer}
+                      </span>
+                    )}
+                  </div>
+                </button>
+              );
+            })}
+          </div>
+        )}
+      </section>
 
       {/* TAB 1: ANALYZE BILL */}
       {tab === 'analyze' && (

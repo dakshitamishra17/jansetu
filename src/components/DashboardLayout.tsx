@@ -76,12 +76,16 @@ export function DashboardLayout({
     const onKeyDown = (e: KeyboardEvent) => {
       if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'k') {
         e.preventDefault();
-        searchInputRef.current?.focus();
+        if (currentPath !== '/dashboard/search') {
+          onNavigate('/dashboard/search');
+        } else {
+          searchInputRef.current?.focus();
+        }
       }
     };
     window.addEventListener('keydown', onKeyDown);
     return () => window.removeEventListener('keydown', onKeyDown);
-  }, []);
+  }, [currentPath, onNavigate]);
 
   const mainNav = [
     { path: '/dashboard', label: t.dashboard.navItems.overview, icon: LayoutGrid },
@@ -105,7 +109,10 @@ export function DashboardLayout({
   ];
 
   const allNavItems = [...mainNav, ...systemNav];
-  const currentNav = allNavItems.find((item) => item.path === currentPath) || mainNav[0];
+  const currentNav =
+    currentPath === '/dashboard/search'
+      ? { path: '/dashboard/search', label: t.searchPage.crumbLabel, icon: Search }
+      : allNavItems.find((item) => item.path === currentPath) || mainNav[0];
 
   const filteredQuickJump = searchQuery.trim()
     ? allNavItems.filter((item) =>
@@ -336,21 +343,37 @@ export function DashboardLayout({
               <span className="text-on-surface font-bold truncate">{currentNav.label}</span>
             </div>
 
-            {/* Search Input */}
+            {/* Search Input (clicking/tapping navigates to /dashboard/search) */}
             <div className="relative flex-1 max-w-md hidden md:flex items-center gap-2 ml-2">
               <div className="relative flex-1">
-                <Search className="w-4 h-4 text-outline absolute left-3 top-1/2 -translate-y-1/2" />
+                <Search className="w-4 h-4 text-outline absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" />
                 <input
                   ref={searchInputRef}
                   type="text"
                   value={searchQuery}
-                  onFocus={() => setSearchFocused(true)}
+                  onClick={() => {
+                    if (currentPath !== '/dashboard/search') {
+                      handleNav('/dashboard/search');
+                    }
+                  }}
+                  onFocus={() => {
+                    setSearchFocused(true);
+                    if (currentPath !== '/dashboard/search') {
+                      handleNav('/dashboard/search');
+                    }
+                  }}
                   onBlur={() => setTimeout(() => setSearchFocused(false), 150)}
-                  onChange={(e) => setSearchQuery(e.target.value)}
+                  onChange={(e) => {
+                    const val = e.target.value;
+                    setSearchQuery(val);
+                    if (currentPath !== '/dashboard/search') {
+                      onNavigate(`/dashboard/search?q=${encodeURIComponent(val)}`);
+                    }
+                  }}
                   placeholder={t.dashboard.searchPlaceholder}
-                  className="w-full pl-9 pr-14 py-1.5 bg-surface-container-low border border-outline-variant/60 rounded-lg text-on-surface placeholder:text-outline text-sm focus:outline-none focus:border-primary"
+                  className="w-full pl-9 pr-14 py-1.5 bg-surface-container-low border border-outline-variant/60 rounded-lg text-on-surface placeholder:text-outline text-sm focus:outline-none focus:border-primary cursor-pointer"
                 />
-                <kbd className="absolute right-2.5 top-1/2 -translate-y-1/2 px-1.5 py-0.5 rounded bg-surface-container-high border border-outline-variant/70 text-[10px] text-on-surface-variant font-semibold">
+                <kbd className="absolute right-2.5 top-1/2 -translate-y-1/2 px-1.5 py-0.5 rounded bg-surface-container-high border border-outline-variant/70 text-[10px] text-on-surface-variant font-semibold pointer-events-none">
                   Ctrl+K
                 </kbd>
               </div>
@@ -358,9 +381,7 @@ export function DashboardLayout({
                 lang={lang}
                 compact
                 onTranscript={(spoken) => {
-                  setSearchQuery(spoken);
-                  setSearchFocused(true);
-                  searchInputRef.current?.focus();
+                  onNavigate(`/dashboard/search?q=${encodeURIComponent(spoken)}`);
                 }}
               />
 
@@ -386,6 +407,16 @@ export function DashboardLayout({
           </div>
 
           <div className="flex items-center gap-2.5 shrink-0">
+            {/* Mobile Search Button */}
+            <button
+              type="button"
+              onClick={() => handleNav('/dashboard/search')}
+              aria-label={t.searchPage.crumbLabel}
+              className="md:hidden p-2 rounded-lg text-on-surface-variant hover:bg-surface-container hover:text-on-surface border border-outline-variant/40 cursor-pointer"
+            >
+              <Search className="w-[18px] h-[18px]" />
+            </button>
+
             {/* Language Dropdown */}
             <LanguageSelector variant="light" compact />
             <PWAInstallButton compact variant="light" />

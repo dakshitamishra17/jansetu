@@ -1,17 +1,19 @@
-import React, { useState } from 'react';
-import { AlertCircle, CheckCircle2, Save, Trash2 } from 'lucide-react';
+import React, { useEffect, useState } from 'react';
+import { AlertCircle, CheckCircle2, MapPin, Save, Trash2 } from 'lucide-react';
 import { useLanguage } from '../../context/LanguageContext';
 import { useAuth } from '../../context/AuthContext';
 import { useOnlineStatus } from '../../hooks/useOnlineStatus';
-import type { Language } from '../../types';
+import { StateCityPicker } from '../../components/StateCityPicker';
+import type { DashboardResponse, Language } from '../../types';
 
 interface SettingsPageProps {
   onNavigate?: (path: string) => void;
+  dashboardStats?: DashboardResponse['stats'] | null;
 }
 
-export function SettingsPage({ onNavigate }: SettingsPageProps) {
+export function SettingsPage({ onNavigate, dashboardStats = null }: SettingsPageProps) {
   const { lang, t } = useLanguage();
-  const { user, updateProfile, deleteAccount } = useAuth();
+  const { user, updateProfile, updateLocation, deleteAccount } = useAuth();
   const isOnline = useOnlineStatus();
 
   const [name, setName] = useState(user?.name || '');
@@ -26,9 +28,53 @@ export function SettingsPage({ onNavigate }: SettingsPageProps) {
   const [error, setError] = useState<string | null>(null);
   const [success, setSuccess] = useState(false);
 
+  const [locationPickerOpen, setLocationPickerOpen] = useState(false);
+  const [savingLocation, setSavingLocation] = useState(false);
+  const [locationError, setLocationError] = useState<string | null>(null);
+
   const [confirmDelete, setConfirmDelete] = useState(false);
   const [deleting, setDeleting] = useState(false);
   const [deleteError, setDeleteError] = useState<string | null>(null);
+
+  useEffect(() => {
+    setCity(user?.city || '');
+  }, [user?.city]);
+
+  const handleLocationSave = async (nextState: string | null, nextCity: string) => {
+    setSavingLocation(true);
+    setLocationError(null);
+    try {
+      const updated = await updateLocation(nextState, nextCity || null);
+      setCity(updated.city || '');
+    } catch (err) {
+      setLocationError(err instanceof Error ? err.message : 'Unable to save location.');
+    } finally {
+      setSavingLocation(false);
+    }
+  };
+
+  const profileChecks = [
+    {
+      label: lang === 'hi' ? 'नाम और ईमेल सत्यापित' : 'Account Name & Email',
+      done: Boolean(user?.name && user?.email),
+    },
+    {
+      label: lang === 'hi' ? 'वार्ड / मोहल्ला दर्ज' : 'Ward / Locality Configured',
+      done: Boolean(user?.ward),
+    },
+    {
+      label: lang === 'hi' ? 'राज्य / शहर दर्ज' : 'State / City Configured',
+      done: Boolean(user?.state || user?.city),
+    },
+    {
+      label: lang === 'hi' ? 'योजना या शिकायत सहेजी गई' : 'Saved Scheme or Filing',
+      done: Boolean(
+        dashboardStats && (dashboardStats.savedSchemes > 0 || dashboardStats.totalComplaints > 0)
+      ),
+    },
+  ];
+  const completedChecks = profileChecks.filter((c) => c.done).length;
+  const profilePercent = Math.round((completedChecks / profileChecks.length) * 100);
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -63,6 +109,86 @@ export function SettingsPage({ onNavigate }: SettingsPageProps) {
         <h1 className="font-display text-2xl font-bold text-primary">{t.settingsPage.title}</h1>
         <p className="text-sm text-on-surface-variant mt-1">{t.settingsPage.subtitle}</p>
       </div>
+
+      {/* Account Readiness (moved from Overview) */}
+      <section className="bg-surface-container-low rounded-lg border border-outline-variant/40 overflow-hidden">
+        <div className="p-4 border-b border-outline-variant/30 bg-surface-container flex items-center justify-between gap-2">
+          <div>
+            <h2 className="font-display text-base font-bold text-primary">
+              {t.dashboard.readinessTitle}
+            </h2>
+            <p className="text-xs text-on-surface-variant mt-0.5">
+              {t.dashboard.readinessSubtitle}
+            </p>
+          </div>
+          <span className="font-bold text-sm text-primary tabular-nums">{profilePercent}%</span>
+        </div>
+        <div className="p-4 space-y-3">
+          <div className="w-full h-1.5 rounded-full bg-surface-container overflow-hidden">
+            <div
+              className="h-full bg-primary rounded-full transition-all"
+              style={{ width: `${profilePercent}%` }}
+            />
+          </div>
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 text-xs">
+            {profileChecks.map((check) => (
+              <div key={check.label} className="flex items-center gap-2">
+                <CheckCircle2
+                  className={`w-4 h-4 shrink-0 ${
+                    check.done ? 'text-primary' : 'text-outline-variant'
+                  }`}
+                />
+                <span className={check.done ? 'text-on-surface' : 'text-on-surface-variant'}>
+                  {check.label}
+                </span>
+              </div>
+            ))}
+          </div>
+        </div>
+      </section>
+
+      {/* Saved State & City Location Card */}
+      <section className="bg-surface-container-low rounded-lg border border-outline-variant/50 p-5 space-y-4">
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <div className="flex items-start gap-2.5">
+            <MapPin className="w-4 h-4 text-secondary shrink-0 mt-0.5" />
+            <div>
+              <h2 className="font-display text-sm font-bold text-primary">
+                {t.locationField.savedLocationLabel}
+              </h2>
+              <p className="text-xs text-on-surface-variant mt-0.5">
+                {user?.state
+                  ? `${user.state}${user.city ? ` · ${user.city}` : ''}`
+                  : user?.city
+                  ? user.city
+                  : t.locationField.notSet}
+              </p>
+            </div>
+          </div>
+
+          <button
+            type="button"
+            disabled={!isOnline}
+            onClick={() => setLocationPickerOpen((v) => !v)}
+            className="px-3.5 py-1.5 rounded-lg bg-surface-container-lowest border border-outline-variant text-xs font-semibold text-primary hover:border-primary cursor-pointer disabled:opacity-50"
+          >
+            {locationPickerOpen ? t.searchPage.closePickerBtn : t.locationField.changeBtn}
+          </button>
+        </div>
+
+        {locationPickerOpen && (
+          <StateCityPicker
+            selectedState={user?.state ?? null}
+            selectedCity={user?.city ?? ''}
+            onSelectLocation={handleLocationSave}
+            saving={savingLocation}
+            error={locationError}
+            defaultOpen
+            compactHeader
+            onDone={() => setLocationPickerOpen(false)}
+          />
+        )}
+      </section>
 
       <form
         onSubmit={handleSubmit}

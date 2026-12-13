@@ -20,6 +20,7 @@ interface RegisterInput {
   confirmPassword: string;
   ward: string;
   city: string;
+  state?: string | null;
   consentAccepted: boolean;
   preferredLanguage: Language;
 }
@@ -42,9 +43,11 @@ interface AuthContextValue {
     phone?: string;
     ward: string;
     city: string;
+    state?: string | null;
     preferredLanguage: Language;
     reducedMotion?: boolean;
   }) => Promise<UserProfile>;
+  updateLocation: (state: string | null, city: string | null) => Promise<UserProfile>;
   deleteAccount: () => Promise<void>;
   authFetch: (url: string, options?: RequestInit) => Promise<Response>;
 }
@@ -201,6 +204,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       phone?: string;
       ward: string;
       city: string;
+      state?: string | null;
       preferredLanguage: Language;
       reducedMotion?: boolean;
     }): Promise<UserProfile> => {
@@ -220,6 +224,23 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       return data.user;
     },
     [authFetch, setLang]
+  );
+
+  const updateLocation = useCallback(
+    async (state: string | null, city: string | null): Promise<UserProfile> => {
+      const res = await authFetch('/api/auth/location', {
+        method: 'PATCH',
+        body: JSON.stringify({ state, city }),
+      });
+      const data = await res.json();
+      if (!res.ok) {
+        throw new Error(data.error || 'Could not save location.');
+      }
+      setUser(data.user);
+      saveOfflineLastUser(data.user);
+      return data.user;
+    },
+    [authFetch]
   );
 
   const deleteAccount = useCallback(async () => {
@@ -244,6 +265,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
         register,
         logout,
         updateProfile,
+        updateLocation,
         deleteAccount,
         authFetch,
       }}

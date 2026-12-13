@@ -19,6 +19,7 @@ import { ComplaintsPage } from './pages/dashboard/ComplaintsPage';
 import { BillsPage } from './pages/dashboard/BillsPage';
 import { DocumentsPage } from './pages/dashboard/DocumentsPage';
 import { SettingsPage } from './pages/dashboard/SettingsPage';
+import { SearchPage } from './pages/dashboard/SearchPage';
 import { NotificationsView, SavedResultsView } from './pages/dashboard/DashboardSubPages';
 import { AdminLoginPage } from './pages/admin/AdminLoginPage';
 import { AdminWorkspace } from './pages/admin/AdminWorkspace';
@@ -247,8 +248,10 @@ function AppRouter() {
         content = (
           <BillsPage
             savedAnalyses={dashboardData?.savedAnalyses ?? []}
+            reminders={dashboardData?.reminders ?? []}
             loading={dashLoading}
             onRefreshDashboard={() => loadDashboard(true)}
+            onNavigate={navigate}
             initialAnalysisId={search.get('id')}
           />
         );
@@ -259,6 +262,7 @@ function AppRouter() {
             savedAnalyses={dashboardData?.savedAnalyses ?? []}
             loading={dashLoading}
             onRefreshDashboard={() => loadDashboard(true)}
+            onNavigate={navigate}
             initialAnalysisId={search.get('id')}
           />
         );
@@ -290,7 +294,22 @@ function AppRouter() {
         content = <HelpPage embeddedInDashboard />;
         break;
       case '/dashboard/settings':
-        content = <SettingsPage onNavigate={navigate} />;
+        content = (
+          <SettingsPage
+            onNavigate={navigate}
+            dashboardStats={dashboardData?.stats ?? null}
+          />
+        );
+        break;
+      case '/dashboard/search':
+        content = (
+          <SearchPage
+            complaints={dashboardData?.complaints ?? []}
+            complaintsLoading={dashLoading}
+            initialQuery={search.get('q') || ''}
+            onNavigate={navigate}
+          />
+        );
         break;
       default:
         content = (
